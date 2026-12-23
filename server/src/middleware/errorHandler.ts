@@ -26,6 +26,12 @@ export const errorHandler = (
   } else if (err instanceof mongoose.Error.CastError) {
     statusCode = 400;
     message = `Invalid ${err.path}: ${err.value}`;
+  } else if (err.name === 'TokenExpiredError') {
+    statusCode = 401;
+    message = 'Session expired. Please log in again.';
+  } else if (err.name === 'JsonWebTokenError') {
+    statusCode = 401;
+    message = 'Invalid authentication token';
   } else if (
     err instanceof SyntaxError &&
     'status' in err &&

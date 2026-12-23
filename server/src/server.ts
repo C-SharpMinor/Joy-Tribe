@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { connectDB } from './config/db.js';
 import submissionRoutes from './routes/submissionRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -19,6 +20,7 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({ success: true, message: 'Joy Tribe API is running' });
 });
 
+app.use('/api/admin', adminRoutes);
 app.use('/api/submissions', submissionRoutes);
 
 app.use(notFound);

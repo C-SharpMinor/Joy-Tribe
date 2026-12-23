@@ -79,3 +79,69 @@ export const createSubmission = asyncHandler(async (req: Request, res: Response)
     data: submission,
   });
 });
+
+const ALL_STATUSES = ['pending', 'approved', 'read', 'rejected'] as const;
+const MODERATION_STATUSES = ['approved', 'read', 'rejected'] as const;
+
+export const getAdminSubmissions = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { status } = req.query;
+    const filter: Record<string, string> = {};
+
+    if (status !== undefined) {
+      if (
+        typeof status !== 'string' ||
+        !ALL_STATUSES.includes(status as (typeof ALL_STATUSES)[number])
+      ) {
+        throw new AppError(
+          `Invalid status filter. Allowed values: ${ALL_STATUSES.join(', ')}`,
+          400
+        );
+      }
+      filter.status = status;
+    }
+
+    const submissions = await Submission.find(filter).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: submissions.length,
+      data: submissions,
+    });
+  }
+);
+
+export const updateSubmissionStatus = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { status } = req.body ?? {};
+
+    if (
+      typeof status !== 'string' ||
+      !MODERATION_STATUSES.includes(
+        status as (typeof MODERATION_STATUSES)[number]
+      )
+    ) {
+      throw new AppError(
+        `Invalid status. Allowed values: ${MODERATION_STATUSES.join(', ')}`,
+        400
+      );
+    }
+
+    // returnDocument: 'after' returns the updated document (Mongoose 9 standard)
+    const updated = await Submission.findByIdAndUpdate(
+      id,
+      { status },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!updated) {
+      throw new AppError('Submission not found', 404);
+    }
+
+    res.status(200).json({
+      success: true,
+      data: updated,
+    });
+  }
+);
