@@ -69,10 +69,17 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 
 ## 8. Slice,Focus & What You Will Build,Definition of Done (Verification)
 Slice 1: Backend Setup & Public Submissions,"Express app skeleton, MongoDB connection, helmet/cors, express-rate-limit, centralized error handler, Submission schema, and POST /api/submissions.",You can send a valid submission via Thunder Client/cURL and see it in MongoDB; invalid payloads return 400; sending 6+ requests in a minute triggers 429 rate limiting.
+
 Slice 2: Admin Auth & Moderation Queue,"POST /api/admin/login (JWT), requireAdmin middleware, GET /api/admin/submissions?status=..., and PATCH /api/admin/submissions/:id (Approve, Reject, Mark as Read).",Unauthenticated requests to /api/admin/* return 401; logging in returns a valid JWT that lets you filter pending items and update statuses.
+
 Slice 3: Live Polls & Topic Insights API,"Poll schema, admin routes to create/activate/close polls (enforcing only 1 active poll at a time), public GET /api/polls/active & atomic $inc POST /api/polls/:id/vote, and GET /api/admin/topics/summary MongoDB aggregation.",Activating a new poll automatically deactivates the previous one; voting increments counts cleanly; /topics/summary returns grouped counts and messages by category.
+
 Slice 4: Real-Time Engine (SSE),"Public GET /api/stream (broadcasts live poll updates) and protected GET /api/admin/stream (broadcasts new incoming submissions and approved cards for J's panel), including client disconnect cleanup.",Approving a submission or casting a vote immediately pushes a JSON event to an open SSE listener without refreshing.
+
 Slice 5: Viewer QR View (/),"React (Vite) + Tailwind setup, mobile-first layout with 3 tabs (Live Poll, Live Show, Topics & Brown's Couch), anonymous toggle, character counter, localStorage vote lock, and live poll percentage bars via SSE.","Scanning/opening / on your phone lets you vote once, watch bars update live from another device, and submit both live and async messages smoothly."
+
 Slice 6: Producer & Reader Desk (/admin/live),"Admin login page, protected routes, Incoming Queue (1-click Approve/Reject/Read), J's Reader Panel (high-contrast approved cards only), and Poll Launcher—all wired to the SSE streams.",Submitting a question on your phone pops it into the Producer Queue on your laptop in real time; clicking Approve flashes it immediately onto J's Reader Panel.
+
 Slice 7: Producer Topic Insights (/admin/topics),"Admin-only dashboard displaying category cards (Marriage, Culture, Parenting, Career, Other) with submission counts and expandable viewer stories/quotes.",Submitting a Brown's Couch story or topic idea from / immediately reflects in the right category card count and list on /admin/topics.
+
 "Slice 8: Stress-Test, QR Polish & Deployment","Deploy frontend and always-on backend (no cold-start sleep delays), lock down production CORS/env vars, generate a clean QR code pointing to /, run a 3-device live test (phone + laptop + tablet), and record your 60-second pitch demo.","All 3 views run live on public HTTPS URLs with zero console errors, passing a simultaneous multi-device test ready to send to MAB Studios."
