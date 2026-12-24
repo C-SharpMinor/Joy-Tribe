@@ -8,6 +8,7 @@ import {
 } from '../models/submission.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { broadcastAdmin } from '../utils/sseManager.js';
 
 interface TopicGroupResult {
     category: string;
@@ -90,6 +91,8 @@ export const createSubmission = asyncHandler(async (req: Request, res: Response)
     status: 'pending', // Always enforced server-side
   });
 
+  broadcastAdmin('submission:created', submission);
+
   res.status(201).json({
     success: true,
     data: submission,
@@ -154,6 +157,8 @@ export const updateSubmissionStatus = asyncHandler(
     if (!updated) {
       throw new AppError('Submission not found', 404);
     }
+
+    broadcastAdmin('submission:updated', updated);
 
     res.status(200).json({
       success: true,

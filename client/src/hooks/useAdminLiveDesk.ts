@@ -1,0 +1,318 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  API_BASE,
+  ApiError,
+  activateAdminPoll,
+  closeAdminPoll,
+  createAdminPoll,
+  fetchAdminPolls,
+  fetchAdminSubmissions,
+  updateAdminSubmissionStatus,
+} from '../lib/api';
+import { connectAdminStream } from '../lib/adminSse';
+import type {
+  CreatePollPayload,
+  ModerationStatus,
+  Poll,
+  Submission,
+} from '../types/joyTribe';
+
+const FLASH_DURATION_MS = 4000;
+
+function upsertSubmission(list: Submission[], item: Submission): Submission[] {
+  const exists = list.some((existing) => existing._id === item._id);
+  if (exists) {
+    return list.map((existing) => (existing._id === item._id ? item : existing));
+  }
+  return [item, ...list];
+}
+
+// function applyPollActivation(list: Poll[], activated: Poll): Poll[] {
+//   const exists = list.some((poll) => poll._id === activated._id);
+//   const mapped = list.map((poll) =>
+//     poll._id === activated._id
+//       ? { ...activated, isActive: true }
+//       : { ...poll, isActive: false }
+//   );
+//   return exists ? mapped : [{ ...activated, isActive: true }, ...mapped];
+// }
+
+function upsertPoll(list: Poll[], updated: Poll): Poll[] {
+  const exists = list.some((poll) => poll._id === updated._id);
+  if (exists) {
+    return list.map((poll) => (poll._id === updated._id ? updated : poll));
+  }
+  return [updated, ...list];
+}
+
+export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [polls, setPolls] = useState<Poll[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isStreamLive, setIsStreamLive] = useState(false);
+  const [busySubmissionIds, setBusySubmissionIds] = useState<string[]>([]);
+  const [busyPollId, setBusyPollId] = useState<string | null>(null);
+  const [highlightedApprovedIds, setHighlightedApprovedIds] = useState<string[]>(
+    []
+  );
+
+  const hasConnectedAdminOnce = useRef(false);
+  type FlashTimerMap = Map<string, number>;
+  const flashTimers = useRef<FlashTimerMap>(new Map());  const onUnauthorizedRef = useRef(onUnauthorized);
+
+  useEffect(() => {
+    onUnauthorizedRef.current = onUnauthorized;
+  }, [onUnauthorized]);
+
+  const flashApprovedCard = useCallback((id: string) => {
+    const existingTimer = flashTimers.current.get(id);
+    if (existingTimer !== undefined) {
+      window.clearTimeout(existingTimer);
+    }
+
+    setHighlightedApprovedIds((prev) =>
+      prev.includes(id) ? prev : [...prev, id]
+    );
+
+    const timer = window.setTimeout(() => {
+      flashTimers.current.delete(id);
+      setHighlightedApprovedIds((prev) => prev.filter((item) => item !== id));
+    }, FLASH_DURATION_MS);
+
+    flashTimers.current.set(id, timer);
+  }, []);
+
+  const syncAll = useCallback(async () => {
+    try {
+      const [fetchedSubmissions, fetchedPolls] = await Promise.all([
+        fetchAdminSubmissions(token),
+        fetchAdminPolls(token),
+      ]);
+      setSubmissions(fetchedSubmissions);
+      setPolls(fetchedPolls);
+      setError(null);
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        onUnauthorizedRef.current();
+        return;
+      }
+      setError(
+        err instanceof Error ? err.message : 'Failed to load producer desk data.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    let active = true;
+    const timers = flashTimers.current;
+
+    void Promise.all([fetchAdminSubmissions(token), fetchAdminPolls(token)])
+    .then(([fetchedSubmissions, fetchedPolls]) => {
+      if (!active) return;
+      setSubmissions(fetchedSubmissions);
+      setPolls(fetchedPolls);
+      setError(null);
+    })
+    .catch((err: unknown) => {
+      if (!active) return;
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        onUnauthorizedRef.current();
+        return;
+      }
+      setError(
+        err instanceof Error ? err.message : 'Failed to load producer desk data.'
+      );
+    })
+    .finally(() => {
+      if (active) setLoading(false);
+    });
+
+    // 1. Protected admin SSE stream (incoming queue + moderation updates)
+    const disconnectAdmin = connectAdminStream(token, {
+      onConnected: () => {
+        if (!active) return;
+        setIsStreamLive(true);
+        if (hasConnectedAdminOnce.current) {
+          void syncAll();
+        }
+        hasConnectedAdminOnce.current = true;
+      },
+      onDisconnected: () => {
+        if (active) setIsStreamLive(false);
+      },
+      onUnauthorized: () => {
+        if (active) onUnauthorizedRef.current();
+      },
+      onSubmissionCreated: (submission) => {
+        if (!active) return;
+        setSubmissions((prev) => upsertSubmission(prev, submission));
+      },
+      onSubmissionUpdated: (updated) => {
+        if (!active) return;
+        setSubmissions((prev) => upsertSubmission(prev, updated));
+        if (updated.status === 'approved') {
+          flashApprovedCard(updated._id);
+        }
+      },
+    });
+
+    // 2. Public SSE stream so live vote counts update in the Poll Launcher
+    const pollSource = new EventSource(`${API_BASE}/api/stream`);
+
+    const onPollActivated = (event: MessageEvent<string>) => {
+      if (!active) return;
+      try {
+        const activated = JSON.parse(event.data) as Poll;
+        setPolls((prev) => upsertPoll(prev, { ...activated, isActive: true }));
+      } catch {
+        // Ignore malformed frames
+      }
+    };
+
+    const onPollUpdated = (event: MessageEvent<string>) => {
+      if (!active) return;
+      try {
+        const updated = JSON.parse(event.data) as Poll;
+        setPolls((prev) => upsertPoll(prev, updated));
+      } catch {
+        // Ignore malformed frames
+      }
+    };
+
+    const onPollClosed = (event: MessageEvent<string>) => {
+      if (!active) return;
+      try {
+        const closed = JSON.parse(event.data) as Poll;
+        setPolls((prev) => upsertPoll(prev, { ...closed, isActive: false }));
+      } catch {
+        // Ignore malformed frames
+      }
+    };
+
+    pollSource.addEventListener('poll:activated', onPollActivated as EventListener);
+    pollSource.addEventListener('poll:updated', onPollUpdated as EventListener);
+    pollSource.addEventListener('poll:closed', onPollClosed as EventListener);
+
+    return () => {
+      active = false;
+      disconnectAdmin();
+      pollSource.close();
+      for (const timerId of timers.values()) {
+        window.clearTimeout(timerId);
+      }
+      timers.clear();
+    };
+  }, [token, syncAll, flashApprovedCard]);
+
+  const handleAuthError = useCallback((err: unknown): never => {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      onUnauthorizedRef.current();
+    }
+    throw err;
+  }, []);
+
+  const moderateSubmission = useCallback(
+    async (submissionId: string, status: ModerationStatus) => {
+      setBusySubmissionIds((prev) => [...prev, submissionId]);
+      setError(null);
+      try {
+        const updated = await updateAdminSubmissionStatus(
+          token,
+          submissionId,
+          status
+        );
+        setSubmissions((prev) => upsertSubmission(prev, updated));
+        if (updated.status === 'approved') {
+          flashApprovedCard(updated._id);
+        }
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(
+          err instanceof Error ? err.message : 'Could not update submission.'
+        );
+      } finally {
+        setBusySubmissionIds((prev) => prev.filter((id) => id !== submissionId));
+      }
+    },
+    [token, flashApprovedCard]
+  );
+
+  const createPoll = useCallback(
+    async (payload: CreatePollPayload) => {
+      try {
+        const created = await createAdminPoll(token, payload);
+        setPolls((prev) => upsertPoll(prev, created));
+        return created;
+      } catch (err) {
+        return handleAuthError(err);
+      }
+    },
+    [token, handleAuthError]
+  );
+
+  const activatePoll = useCallback(
+    async (pollId: string) => {
+      setBusyPollId(pollId);
+      setError(null);
+      try {
+        const activated = await activateAdminPoll(token, pollId);
+        setPolls((prev) => upsertPoll(prev, { ...activated, isActive: true }));
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Could not activate poll.');
+      } finally {
+        setBusyPollId(null);
+      }
+    },
+    [token]
+  );
+
+  const closePoll = useCallback(
+    async (pollId: string) => {
+      setBusyPollId(pollId);
+      setError(null);
+      try {
+        const closed = await closeAdminPoll(token, pollId);
+        setPolls((prev) => upsertPoll(prev, closed));
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Could not close poll.');
+      } finally {
+        setBusyPollId(null);
+      }
+    },
+    [token]
+  );
+
+  const pendingSubmissions = submissions.filter((s) => s.status === 'pending');
+  const approvedSubmissions = submissions.filter((s) => s.status === 'approved');
+
+  return {
+    pendingSubmissions,
+    approvedSubmissions,
+    polls,
+    loading,
+    error,
+    isStreamLive,
+    busySubmissionIds,
+    busyPollId,
+    highlightedApprovedIds,
+    moderateSubmission,
+    createPoll,
+    activatePoll,
+    closePoll,
+    reload: syncAll,
+  };
+}

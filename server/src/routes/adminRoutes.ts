@@ -13,6 +13,7 @@ import {
   } from '../controllers/pollController.js';
 import { requireAdmin } from "../middleware/requireAdmin.js";
 import { adminLoginLimiter } from "../middleware/rateLimiter.js";
+import { streamAdminEvents } from '../controllers/streamController.js';
 
 const router = Router();
 
@@ -21,6 +22,8 @@ router.post("/login", adminLoginLimiter, loginAdmin);
 
 // All routes below require a valid admin JWT
 router.use(requireAdmin);
+
+router.get('/stream', streamAdminEvents);
 
 router.get("/submissions", getAdminSubmissions);
 router.patch("/submissions/:id", updateSubmissionStatus);

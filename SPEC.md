@@ -23,7 +23,7 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 2. **Producer & Reader Desk (`/admin/live`) — Private (JWT Protected)**
    - **Incoming Queue:** Real-time feed of `pending` submissions with 1-click **Approve**, **Reject**, and **Mark as Read** buttons.
    - **J's Reader Panel:** Clean, high-contrast list showing *only* `approved` items for the on-set reader to read aloud without scrolling through trolls.
-   - **Poll Launcher:** Create a poll (question + 2–4 options), toggle **Go Live** (only 1 poll active at a time), and **Close Poll**.
+   - **Poll Launcher:** Create a poll (question + 2–4 options), toggle Go Live and Close Poll independently (multiple polls can be live at once)
 
 3. **Producer Topic Insights (`/admin/topics`) — Private (JWT Protected)**
    - Groups `Topics & Brown's Couch` submissions by category card, showing total submission count and expandable viewer quotes/stories.
@@ -47,7 +47,7 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 
 ## 6. Core API Routes
 - `POST /api/submissions` — Public (rate-limited: 5 req/min per IP). Validates & saves submission; notifies admin SSE stream.
-- `GET /api/polls/active` — Public. Returns the active poll and current vote counts.
+- `GET /api/polls/active` — Public. Returns all currently active polls and current vote counts.
 - `POST /api/polls/:id/vote` — Public (rate-limited: 10 req/min per IP). Atomically increments chosen option vote (`$inc`) and broadcasts updated totals via SSE.
 - `POST /api/admin/login` — Verifies admin password against env hash; returns JWT.
 - `GET /api/admin/submissions?status=pending` — Admin only.
@@ -72,7 +72,7 @@ Slice 1: Backend Setup & Public Submissions,"Express app skeleton, MongoDB conne
 
 Slice 2: Admin Auth & Moderation Queue,"POST /api/admin/login (JWT), requireAdmin middleware, GET /api/admin/submissions?status=..., and PATCH /api/admin/submissions/:id (Approve, Reject, Mark as Read).",Unauthenticated requests to /api/admin/* return 401; logging in returns a valid JWT that lets you filter pending items and update statuses.
 
-Slice 3: Live Polls & Topic Insights API,"Poll schema, admin routes to create/activate/close polls (enforcing only 1 active poll at a time), public GET /api/polls/active & atomic $inc POST /api/polls/:id/vote, and GET /api/admin/topics/summary MongoDB aggregation.",Activating a new poll automatically deactivates the previous one; voting increments counts cleanly; /topics/summary returns grouped counts and messages by category.
+Slice 3: Live Polls & Topic Insights API,"Poll schema, admin routes to create/activate/close polls (supporting multiple simultaneous active polls), public GET /api/polls/active & atomic $inc POST /api/polls/:id/vote, and GET /api/admin/topics/summary MongoDB aggregation.",Activating a new poll automatically deactivates the previous one; voting increments counts cleanly; /topics/summary returns grouped counts and messages by category.
 
 Slice 4: Real-Time Engine (SSE),"Public GET /api/stream (broadcasts live poll updates) and protected GET /api/admin/stream (broadcasts new incoming submissions and approved cards for J's panel), including client disconnect cleanup.",Approving a submission or casting a vote immediately pushes a JSON event to an open SSE listener without refreshing.
 

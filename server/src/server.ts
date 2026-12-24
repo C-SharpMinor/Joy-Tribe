@@ -8,6 +8,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/adminRoutes.js';
 import pollRoutes from './routes/pollRoutes.js';
 
+import streamRoutes from './routes/streamRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -25,6 +26,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/admin', adminRoutes);
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/polls', pollRoutes);
+app.use('/api/stream', streamRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

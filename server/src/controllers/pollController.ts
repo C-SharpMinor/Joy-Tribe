@@ -3,19 +3,20 @@ import mongoose from 'mongoose';
 import { Poll } from '../models/poll.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { broadcastPublic } from '../utils/sseManager.js';
 
 export const getActivePoll = asyncHandler(
-  async (_req: Request, res: Response) => {
-    const activePoll = await Poll.findOne({ isActive: true }).sort({
-      createdAt: -1,
-    });
-
-    res.status(200).json({
-      success: true,
-      data: activePoll, // null when no poll is live
-    });
-  }
-);
+    async (_req: Request, res: Response) => {
+      const activePolls = await Poll.find({ isActive: true }).sort({
+        createdAt: -1,
+      });
+  
+      res.status(200).json({
+        success: true,
+        data: activePolls, // [] when no polls are live
+      });
+    }
+  );
 
 export const voteOnPoll = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
@@ -46,6 +47,8 @@ export const voteOnPoll = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError('Option not found in this poll', 400);
   }
 
+  broadcastPublic('poll:updated', updatedPoll);
+  
   res.status(200).json({
     success: true,
     data: updatedPoll,
@@ -110,34 +113,31 @@ export const getAdminPolls = asyncHandler(
 );
 
 export const activatePoll = asyncHandler(
-  async (req: Request, res: Response) => {
-    const { id } = req.params;
-
-    if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
-      throw new AppError('Invalid poll ID', 400);
+    async (req: Request, res: Response) => {
+      const { id } = req.params;
+  
+      if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
+        throw new AppError('Invalid poll ID', 400);
+      }
+  
+      const targetPoll = await Poll.findById(id);
+      if (!targetPoll) {
+        throw new AppError('Poll not found', 404);
+      }
+  
+      if (!targetPoll.isActive) {
+        targetPoll.isActive = true;
+        await targetPoll.save();
+      }
+  
+      broadcastPublic('poll:activated', targetPoll);
+  
+      res.status(200).json({
+        success: true,
+        data: targetPoll,
+      });
     }
-
-    const targetPoll = await Poll.findById(id);
-    if (!targetPoll) {
-      throw new AppError('Poll not found', 404);
-    }
-
-    await Poll.updateMany(
-      { isActive: true, _id: { $ne: targetPoll._id } },
-      { $set: { isActive: false } }
-    );
-
-    if (!targetPoll.isActive) {
-      targetPoll.isActive = true;
-      await targetPoll.save();
-    }
-
-    res.status(200).json({
-      success: true,
-      data: targetPoll,
-    });
-  }
-);
+  );
 
 export const closePoll = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
@@ -155,6 +155,8 @@ export const closePoll = asyncHandler(async (req: Request, res: Response) => {
   if (!closedPoll) {
     throw new AppError('Poll not found', 404);
   }
+
+  broadcastPublic('poll:closed', closedPoll);
 
   res.status(200).json({
     success: true,
