@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { loginAdmin } from "../controllers/adminAuthController.js";
+import { loginAdmin, changeAdminPassword } from "../controllers/adminAuthController.js";
 import {
 	getAdminSubmissions,
 	updateSubmissionStatus,
@@ -19,6 +19,7 @@ const router = Router();
 
 // Public login endpoint (rate-limited)
 router.post("/login", adminLoginLimiter, loginAdmin);
+router.post('/change-password', adminLoginLimiter, changeAdminPassword);
 
 // All routes below require a valid admin JWT
 router.use(requireAdmin);

@@ -105,6 +105,32 @@ import type {
   
     return body.token;
   }
+
+  export async function changeAdminPassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<string> {
+    const res = await fetch(`${API_BASE}/api/admin/change-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  
+    const body = (await res.json().catch(() => null)) as
+      | { success: true; message?: string }
+      | ApiErrorResponse
+      | null;
+  
+    if (!res.ok || !body || !body.success) {
+      const message =
+        body && 'message' in body && body.message
+          ? body.message
+          : `Password update failed (${res.status})`;
+      throw new ApiError(message, res.status);
+    }
+  
+    return body.message ?? 'Password updated successfully.';
+  }
   
   export function fetchAdminSubmissions(
     token: string,

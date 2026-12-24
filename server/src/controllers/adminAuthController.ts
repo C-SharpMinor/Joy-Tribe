@@ -1,8 +1,26 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { AdminConfig } from '../models/adminConfig.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72; // bcrypt's maximum effective byte length
+
+async function getActiveAdminPasswordHash(): Promise<string> {
+  const stored = await AdminConfig.findOne({ key: 'admin' });
+  if (stored?.passwordHash) {
+    return stored.passwordHash;
+  }
+
+  const envHash = process.env.ADMIN_PASSWORD_HASH;
+  if (!envHash) {
+    throw new AppError('Admin authentication is not configured', 500);
+  }
+
+  return envHash;
+}
 
 export const loginAdmin = asyncHandler(async (req: Request, res: Response) => {
   const { password } = req.body ?? {};
@@ -11,14 +29,13 @@ export const loginAdmin = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError('Password is required', 400);
   }
 
-  const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
   const jwtSecret = process.env.JWT_SECRET;
-
-  if (!adminPasswordHash || !jwtSecret) {
+  if (!jwtSecret) {
     throw new AppError('Admin authentication is not configured', 500);
   }
 
-  const isMatch = await bcrypt.compare(password, adminPasswordHash);
+  const activeHash = await getActiveAdminPasswordHash();
+  const isMatch = await bcrypt.compare(password, activeHash);
   if (!isMatch) {
     throw new AppError('Invalid credentials', 401);
   }
@@ -33,3 +50,57 @@ export const loginAdmin = asyncHandler(async (req: Request, res: Response) => {
     token,
   });
 });
+
+export const changeAdminPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { currentPassword, newPassword } = req.body ?? {};
+
+    if (typeof currentPassword !== 'string' || !currentPassword.trim()) {
+      throw new AppError('Current password is required', 400);
+    }
+
+    if (typeof newPassword !== 'string' || !newPassword.trim()) {
+      throw new AppError('New password is required', 400);
+    }
+
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new AppError(
+        `New password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+        400
+      );
+    }
+
+    if (newPassword.length > MAX_PASSWORD_LENGTH) {
+      throw new AppError(
+        `New password cannot exceed ${MAX_PASSWORD_LENGTH} characters`,
+        400
+      );
+    }
+
+    if (newPassword === currentPassword) {
+      throw new AppError(
+        'New password must be different from your current password',
+        400
+      );
+    }
+
+    const activeHash = await getActiveAdminPasswordHash();
+    const isMatch = await bcrypt.compare(currentPassword, activeHash);
+    if (!isMatch) {
+      throw new AppError('Current password is incorrect', 401);
+    }
+
+    const newHash = await bcrypt.hash(newPassword, 10);
+
+    await AdminConfig.findOneAndUpdate(
+      { key: 'admin' },
+      { passwordHash: newHash },
+      { upsert: true, returnDocument: 'after' }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Password updated successfully. Please sign in with your new password.',
+    });
+  }
+);

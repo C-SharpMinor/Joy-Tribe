@@ -64,6 +64,7 @@ const registerClient = (
   }, HEARTBEAT_INTERVAL_MS);
 
   req.on('close', cleanup);
+  res.on('close', cleanup);
   res.on('error', cleanup);
 };
 
@@ -100,3 +101,17 @@ export const broadcastPublic = (event: PublicSseEvent, data: unknown): void => {
 export const broadcastAdmin = (event: AdminSseEvent, data: unknown): void => {
   broadcast(adminClients, event, data);
 };
+
+const closePool = (pool: Set<Response>): void => {
+    for (const res of pool) {
+      if (!res.writableEnded) {
+        res.end();
+      }
+    }
+    pool.clear();
+  };
+  
+  export const closeAllClients = (): void => {
+    closePool(publicClients);
+    closePool(adminClients);
+  };
