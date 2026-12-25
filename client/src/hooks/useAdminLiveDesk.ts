@@ -5,6 +5,7 @@ import {
   activateAdminPoll,
   closeAdminPoll,
   createAdminPoll,
+  deleteAdminPoll,
   fetchAdminPolls,
   fetchAdminSubmissions,
   updateAdminSubmissionStatus,
@@ -27,16 +28,6 @@ function upsertSubmission(list: Submission[], item: Submission): Submission[] {
   return [item, ...list];
 }
 
-// function applyPollActivation(list: Poll[], activated: Poll): Poll[] {
-//   const exists = list.some((poll) => poll._id === activated._id);
-//   const mapped = list.map((poll) =>
-//     poll._id === activated._id
-//       ? { ...activated, isActive: true }
-//       : { ...poll, isActive: false }
-//   );
-//   return exists ? mapped : [{ ...activated, isActive: true }, ...mapped];
-// }
-
 function upsertPoll(list: Poll[], updated: Poll): Poll[] {
   const exists = list.some((poll) => poll._id === updated._id);
   if (exists) {
@@ -58,8 +49,8 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
   );
 
   const hasConnectedAdminOnce = useRef(false);
-  type FlashTimerMap = Map<string, number>;
-  const flashTimers = useRef<FlashTimerMap>(new Map());  const onUnauthorizedRef = useRef(onUnauthorized);
+  const flashTimers = useRef<Map<string, number>>(new Map());
+  const onUnauthorizedRef = useRef(onUnauthorized);
 
   useEffect(() => {
     onUnauthorizedRef.current = onUnauthorized;
@@ -110,25 +101,30 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     const timers = flashTimers.current;
 
     void Promise.all([fetchAdminSubmissions(token), fetchAdminPolls(token)])
-    .then(([fetchedSubmissions, fetchedPolls]) => {
-      if (!active) return;
-      setSubmissions(fetchedSubmissions);
-      setPolls(fetchedPolls);
-      setError(null);
-    })
-    .catch((err: unknown) => {
-      if (!active) return;
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        onUnauthorizedRef.current();
-        return;
-      }
-      setError(
-        err instanceof Error ? err.message : 'Failed to load producer desk data.'
-      );
-    })
-    .finally(() => {
-      if (active) setLoading(false);
-    });
+      .then(([fetchedSubmissions, fetchedPolls]) => {
+        if (!active) return;
+        setSubmissions(fetchedSubmissions);
+        setPolls(fetchedPolls);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Failed to load producer desk data.'
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     // 1. Protected admin SSE stream (incoming queue + moderation updates)
     const disconnectAdmin = connectAdminStream(token, {
@@ -159,7 +155,7 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
       },
     });
 
-    // 2. Public SSE stream so live vote counts update in the Poll Launcher
+    // 2. Public SSE stream so live vote counts and poll status changes stay in sync
     const pollSource = new EventSource(`${API_BASE}/api/stream`);
 
     const onPollActivated = (event: MessageEvent<string>) => {
@@ -192,9 +188,20 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
       }
     };
 
+    const onPollDeleted = (event: MessageEvent<string>) => {
+      if (!active) return;
+      try {
+        const deleted = JSON.parse(event.data) as { _id: string };
+        setPolls((prev) => prev.filter((poll) => poll._id !== deleted._id));
+      } catch {
+        // Ignore malformed frames
+      }
+    };
+
     pollSource.addEventListener('poll:activated', onPollActivated as EventListener);
     pollSource.addEventListener('poll:updated', onPollUpdated as EventListener);
     pollSource.addEventListener('poll:closed', onPollClosed as EventListener);
+    pollSource.addEventListener('poll:deleted', onPollDeleted as EventListener);
 
     return () => {
       active = false;
@@ -229,7 +236,10 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           flashApprovedCard(updated._id);
         }
       } catch (err) {
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
           onUnauthorizedRef.current();
           return;
         }
@@ -264,11 +274,16 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
         const activated = await activateAdminPoll(token, pollId);
         setPolls((prev) => upsertPoll(prev, { ...activated, isActive: true }));
       } catch (err) {
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
           onUnauthorizedRef.current();
           return;
         }
-        setError(err instanceof Error ? err.message : 'Could not activate poll.');
+        setError(
+          err instanceof Error ? err.message : 'Could not activate poll.'
+        );
       } finally {
         setBusyPollId(null);
       }
@@ -284,7 +299,10 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
         const closed = await closeAdminPoll(token, pollId);
         setPolls((prev) => upsertPoll(prev, closed));
       } catch (err) {
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
           onUnauthorizedRef.current();
           return;
         }
@@ -296,12 +314,38 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     [token]
   );
 
+  const deletePoll = useCallback(
+    async (pollId: string) => {
+      setBusyPollId(pollId);
+      setError(null);
+      try {
+        await deleteAdminPoll(token, pollId);
+        setPolls((prev) => prev.filter((poll) => poll._id !== pollId));
+      } catch (err) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Could not delete poll.');
+      } finally {
+        setBusyPollId(null);
+      }
+    },
+    [token]
+  );
+
   const pendingSubmissions = submissions.filter((s) => s.status === 'pending');
   const approvedSubmissions = submissions.filter((s) => s.status === 'approved');
+  const readSubmissions = submissions.filter((s) => s.status === 'read');
 
   return {
+    submissions,
     pendingSubmissions,
     approvedSubmissions,
+    readSubmissions,
     polls,
     loading,
     error,
@@ -313,6 +357,9 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     createPoll,
     activatePoll,
     closePoll,
+    deletePoll,
     reload: syncAll,
   };
 }
+
+export type AdminDeskState = ReturnType<typeof useAdminLiveDesk>;

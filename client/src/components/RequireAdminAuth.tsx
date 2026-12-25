@@ -15,7 +15,7 @@ export function RequireAdminAuth({ children }: RequireAdminAuthProps) {
       <Navigate
         to="/admin/login"
         replace
-        state={{ from: location.pathname }}
+        state={{ from: `${location.pathname}${location.search}` }}
       />
     );
   }

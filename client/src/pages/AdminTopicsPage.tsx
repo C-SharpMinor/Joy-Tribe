@@ -1,175 +1,279 @@
-import { useCallback, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { TopicCategoryCard } from '../components/TopicCategoryCard';
-import { useTopicInsights } from '../hooks/useTopicInsights';
-import { clearAdminToken, getAdminToken } from '../lib/authStorage';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAdminDesk } from '../context/adminDeskContext';
+import {
+  TOPIC_CATEGORIES,
+  type AsyncSubmissionType,
+  type SubmissionStatus,
+  type TopicCategory,
+} from '../types/joyTribe';
 
-type ExpandedCategoriesMap = Record<string, boolean>;
+type CategoryFilter = 'All' | TopicCategory;
+
+const STATUS_BADGE: Record<SubmissionStatus, string> = {
+  pending: 'border-[#F7F1E8]/18 bg-[#F7F1E8]/[0.06] text-[#C7BCB0]',
+  approved: 'border-emerald-400/35 bg-emerald-950/55 text-emerald-300',
+  read: 'border-sky-400/35 bg-sky-950/50 text-sky-200',
+  rejected: 'border-red-400/35 bg-red-950/55 text-red-200',
+};
+
+function formatDateTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
 
 export function AdminTopicsPage() {
-  const navigate = useNavigate();
-  const token = getAdminToken() ?? '';
-  const [expandedMap, setExpandedMap] = useState<ExpandedCategoriesMap>({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { submissions, loading, busySubmissionIds, moderateSubmission } =
+    useAdminDesk();
 
-  const handleLogout = useCallback(() => {
-    clearAdminToken();
-    navigate('/admin/login', { replace: true });
-  }, [navigate]);
+  const activeType: AsyncSubmissionType =
+    searchParams.get('type') === 'topic_idea' ? 'topic_idea' : 'browns_couch';
 
-  const { categories, totalCount, loading, error, isStreamLive, reload } =
-    useTopicInsights(token, handleLogout);
+  const [selectedCategory, setSelectedCategory] =
+    useState<CategoryFilter>('All');
 
-  const allExpanded =
-    categories.length > 0 &&
-    categories.every((group) => Boolean(expandedMap[group.category]));
+  const isTopicRequest = activeType === 'topic_idea';
 
-  const toggleCategory = (category: string) => {
-    setExpandedMap((prev) => ({
-      ...prev,
-      [category]: !prev[category],
-    }));
+  // Strictly scoped to the chosen bar type (rejected submissions excluded).
+  const typedSubmissions = submissions.filter(
+    (item) => item.type === activeType && item.status !== 'rejected'
+  );
+
+  const visibleSubmissions =
+    selectedCategory === 'All'
+      ? typedSubmissions
+      : typedSubmissions.filter(
+          (item) => (item.category ?? 'Other') === selectedCategory
+        );
+
+  const switchType = (nextType: AsyncSubmissionType) => {
+    setSelectedCategory('All');
+    setSearchParams({ type: nextType }, { replace: true });
   };
 
-  const toggleAll = () => {
-    if (allExpanded) {
-      setExpandedMap({});
-      return;
-    }
-    const next: ExpandedCategoriesMap = {};
-    for (const group of categories) {
-      next[group.category] = true;
-    }
-    setExpandedMap(next);
-  };
+  const categoryNavItems: CategoryFilter[] = ['All', ...TOPIC_CATEGORIES];
 
   return (
-    <div className="min-h-dvh bg-stone-100 pb-12">
-      {/* Studio Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-stone-900">
-                Joy Tribe — Topic Insights
-              </h1>
-              <p className="text-xs text-stone-500">
-                Viewer topic requests &amp; Brown&apos;s Couch stories by category
-              </p>
-            </div>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                isStreamLive
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-amber-50 text-amber-700'
+    <div className="space-y-6">
+      {/* Top Breadcrumb */}
+      <div>
+        <Link
+          to="/admin/live"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:text-[#E3A93B]"
+        >
+          <span aria-hidden="true">←</span> Back to Dashboard
+        </Link>
+      </div>
+
+      {/* Header + Contextual Type Switcher */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p
+            className={`text-[11px] font-bold uppercase tracking-[0.22em] ${
+              isTopicRequest ? 'text-[#F07AA7]' : 'text-[#E3A93B]'
+            }`}
+          >
+            {isTopicRequest
+              ? 'Episode Topic Pitches'
+              : "Confidential Brown's Couch Stories"}
+          </p>
+          <h1
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="mt-1 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+          >
+            {isTopicRequest ? 'Show Topic Requests' : "Brown's Couch Stories"}
+          </h1>
+          <p className="mt-1.5 text-sm text-[#C7BCB0]">
+            Showing strictly{' '}
+            {isTopicRequest ? 'Show Topic Requests' : "Brown's Couch stories"} (
+            {typedSubmissions.length.toLocaleString()} total, rejected
+            excluded).
+          </p>
+        </div>
+
+        {/* Clean Type Pivot Switcher */}
+        <div
+          role="group"
+          aria-label="Switch submission type"
+          className="inline-flex rounded-2xl border border-[#F7F1E8]/14 bg-[#0D0A09]/70 p-1"
+        >
+          <button
+            type="button"
+            onClick={() => switchType('browns_couch')}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+              !isTopicRequest
+                ? 'bg-[#E3A93B] text-[#110E0D]'
+                : 'text-[#C7BCB0] hover:text-[#F7F1E8]'
+            }`}
+          >
+            Brown&apos;s Couch
+          </button>
+          <button
+            type="button"
+            onClick={() => switchType('topic_idea')}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+              isTopicRequest
+                ? 'bg-[#C92466] text-[#FFF8FA]'
+                : 'text-[#C7BCB0] hover:text-[#F7F1E8]'
+            }`}
+          >
+            Topic Requests
+          </button>
+        </div>
+      </div>
+
+      {/* Category Sub-Navs: All | Marriage | Culture | Parenting | Career | Other */}
+      <nav
+        aria-label="Topic categories"
+        className="flex flex-wrap items-center gap-2 border-b border-[#F7F1E8]/12 pb-4"
+      >
+        {categoryNavItems.map((cat) => {
+          const isSelected = selectedCategory === cat;
+          const count =
+            cat === 'All'
+              ? typedSubmissions.length
+              : typedSubmissions.filter(
+                  (item) => (item.category ?? 'Other') === cat
+                ).length;
+
+          return (
+            <button
+              key={cat}
+              id={`topic-category-tab-${cat.toLowerCase()}`}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setSelectedCategory(cat)}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                isSelected
+                  ? isTopicRequest
+                    ? 'border-[#C92466] bg-[#C92466] text-[#FFF8FA]'
+                    : 'border-[#E3A93B] bg-[#E3A93B] text-[#110E0D]'
+                  : 'border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] text-[#C7BCB0] hover:border-[#F7F1E8]/32 hover:text-[#F7F1E8]'
               }`}
             >
+              <span>{cat}</span>
               <span
-                className={`h-2 w-2 rounded-full ${
-                  isStreamLive ? 'animate-pulse bg-emerald-500' : 'bg-amber-500'
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                  isSelected
+                    ? isTopicRequest
+                      ? 'bg-black/25 text-white'
+                      : 'bg-black/15 text-[#110E0D]'
+                    : 'bg-[#F7F1E8]/10 text-[#F7F1E8]'
                 }`}
-              />
-              {isStreamLive ? 'SSE Connected' : 'Reconnecting'}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/admin/live"
-              className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 transition hover:bg-stone-50"
-            >
-              ← Live Desk
-            </Link>
-            <Link
-              to="/"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-            >
-              Viewer View ↗
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100"
-            >
-              Log Out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        {error && (
-          <div
-            role="alert"
-            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void reload()}
-              className="shrink-0 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {/* Summary Bar */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-4 shadow-xs">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-              Total Active Submissions
-            </p>
-            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-stone-900">
-              {totalCount.toLocaleString()}{' '}
-              <span className="text-sm font-medium text-stone-500">
-                across {categories.length || 5} categories (rejected excluded)
+              >
+                {count}
               </span>
-            </p>
-          </div>
+            </button>
+          );
+        })}
+      </nav>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={toggleAll}
-              className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
-            >
-              {allExpanded ? 'Collapse All' : 'Expand All'}
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void reload()}
-              className="rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-stone-800 disabled:opacity-50"
-            >
-              Refresh
-            </button>
-          </div>
+      {/* Submissions Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="h-44 animate-pulse rounded-3xl bg-[#1B1614]" />
+          <div className="h-44 animate-pulse rounded-3xl bg-[#1B1614]" />
         </div>
+      ) : visibleSubmissions.length === 0 ? (
+        <div className="studio-glass-strong rounded-3xl px-6 py-14 text-center">
+          <p
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-2xl font-bold text-[#F7F1E8]"
+          >
+            No {isTopicRequest ? 'Topic Requests' : "Brown's Couch Stories"}{' '}
+            {selectedCategory !== 'All' ? `in ${selectedCategory}` : 'Yet'}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#C7BCB0]">
+            New viewer submissions will stream into this category automatically
+            as they arrive.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {visibleSubmissions.map((item) => {
+            const isBusy = busySubmissionIds.includes(item._id);
+            const sender = item.isAnonymous ? 'Anonymous' : item.senderName;
+            const categoryLabel = item.category ?? 'Other';
 
-        {/* Category Cards Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="h-28 animate-pulse rounded-2xl bg-stone-200" />
-            <div className="h-28 animate-pulse rounded-2xl bg-stone-200" />
-            <div className="h-28 animate-pulse rounded-2xl bg-stone-200" />
-            <div className="h-28 animate-pulse rounded-2xl bg-stone-200" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-            {categories.map((group) => (
-              <TopicCategoryCard
-                key={group.category}
-                group={group}
-                isExpanded={Boolean(expandedMap[group.category])}
-                onToggle={() => toggleCategory(group.category)}
-              />
-            ))}
-          </div>
-        )}
-      </main>
+            return (
+              <article
+                key={item._id}
+                className="studio-glass-strong flex flex-col justify-between rounded-3xl p-6 shadow-[0_18px_46px_rgba(0,0,0,0.4)]"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                          isTopicRequest
+                            ? 'border-[#C92466]/45 bg-[#C92466]/18 text-[#F48DB4]'
+                            : 'border-[#E3A93B]/40 bg-[#E3A93B]/15 text-[#E3A93B]'
+                        }`}
+                      >
+                        {categoryLabel}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          STATUS_BADGE[item.status]
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+
+                    <span className="text-xs font-medium text-[#8F847A]">
+                      {formatDateTime(item.createdAt)}
+                    </span>
+                  </div>
+
+                  <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#F7F1E8] sm:text-[15px]">
+                    &ldquo;{item.content}&rdquo;
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F7F1E8]/10 pt-4">
+                  <p className="text-xs font-semibold text-[#C7BCB0]">
+                    — {sender}
+                    {item.location ? ` · ${item.location}` : ''}
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    {item.status !== 'read' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void moderateSubmission(item._id, 'read')}
+                        className="rounded-xl border border-[#F7F1E8]/16 bg-[#F7F1E8]/[0.05] px-3 py-1.5 text-xs font-bold text-[#F7F1E8] transition hover:border-emerald-400/50 hover:text-emerald-300 disabled:opacity-50"
+                      >
+                        Mark Read
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() =>
+                        void moderateSubmission(item._id, 'rejected')
+                      }
+                      className="rounded-xl border border-red-400/25 bg-red-950/35 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:border-red-400/55 hover:bg-red-950/65 disabled:opacity-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -163,3 +163,29 @@ export const closePoll = asyncHandler(async (req: Request, res: Response) => {
     data: closedPoll,
   });
 });
+
+export const deletePoll = asyncHandler(async (req: Request, res: Response) => {
+  const { id } = req.params;
+
+  if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
+    throw new AppError('Invalid poll ID', 400);
+  }
+
+  const deletedPoll = await Poll.findByIdAndDelete(id);
+
+  if (!deletedPoll) {
+    throw new AppError('Poll not found', 404);
+  }
+
+  // If the deleted poll was live, tell public viewer screens to drop it immediately.
+  if (deletedPoll.isActive) {
+    broadcastPublic('poll:closed', deletedPoll);
+  }
+
+  broadcastPublic('poll:deleted', { _id: deletedPoll._id });
+
+  res.status(200).json({
+    success: true,
+    data: deletedPoll,
+  });
+});

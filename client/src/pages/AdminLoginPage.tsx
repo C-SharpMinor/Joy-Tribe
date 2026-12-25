@@ -1,40 +1,29 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { changeAdminPassword, loginAdmin } from '../lib/api';
+import { loginAdmin } from '../lib/api';
 import { getAdminToken, setAdminToken } from '../lib/authStorage';
 
-type AuthMode = 'login' | 'change-password';
+interface LoginLocationState {
+  from?: string;
+  message?: string;
+}
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const existingToken = getAdminToken();
 
-  const [mode, setMode] = useState<AuthMode>('login');
+  const state = (location.state as LoginLocationState | null) ?? null;
+  const destination = state?.from || '/admin/live';
+  const statusBanner = state?.message ?? null;
+
   const [password, setPassword] = useState('');
-
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  const destination =
-    (location.state as { from?: string } | null)?.from || '/admin/live';
 
   if (existingToken) {
     return <Navigate to={destination} replace />;
   }
-
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
-    setError(null);
-    if (nextMode === 'change-password') {
-      setSuccessMessage(null);
-    }
-  };
 
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -59,218 +48,102 @@ export function AdminLoginPage() {
     }
   };
 
-  const handleChangePasswordSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    setSuccessMessage(null);
-
-    if (!currentPassword.trim()) {
-      setError('Enter your current password.');
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters.');
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setError('New password and confirmation do not match.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const message = await changeAdminPassword(currentPassword, newPassword);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPassword('');
-      setSuccessMessage(message);
-      setMode('login');
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not update password. Try again.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-stone-950 px-4 py-12">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-800 bg-stone-900 p-6 shadow-xl">
-        <div className="flex items-center justify-between">
-          <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-400">
-            Studio Desk
-          </span>
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#110E0D] px-4 py-12 text-[#F7F1E8]">
+      {/* Subtle studio ambient glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 60% 55% at 50% 28%, rgba(227, 169, 59, 0.14) 0%, rgba(17, 14, 13, 0) 70%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="studio-grain pointer-events-none absolute inset-0"
+      />
+
+      <div className="studio-glass-strong relative z-10 w-full max-w-md rounded-3xl p-7 shadow-[0_28px_72px_rgba(0,0,0,0.65)] sm:p-8">
+        <div className="flex items-center justify-between gap-3">
+          <img
+            src="/images/tms-logo.png"
+            alt="The Morayo Show"
+            width={349}
+            height={182}
+            className="h-9 w-auto object-contain brightness-0 invert"
+          />
           <Link
             to="/"
-            className="text-xs font-medium text-stone-400 transition hover:text-stone-200"
+            className="rounded-full border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-3 py-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:border-[#E3A93B]/50 hover:text-[#F7F1E8]"
           >
             ← Viewer View
           </Link>
         </div>
 
-        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-white">
-          {mode === 'login' ? 'Joy Tribe Admin' : 'Change Admin Password'}
+        <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
+          Producer Control Center
+        </p>
+        <h1
+          style={{ fontFamily: 'var(--font-display)' }}
+          className="mt-1.5 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8]"
+        >
+          Studio Desk Sign In
         </h1>
-        <p className="mt-1 text-sm text-stone-400">
-          {mode === 'login'
-            ? "Sign in to open the Producer Queue, J's Reader Panel, and Live Poll controls."
-            : 'Verify your current password to set a new studio password.'}
+        <p className="mt-2 text-sm leading-relaxed text-[#C7BCB0]">
+          Sign in to open the live dashboard, moderate incoming viewer
+          submissions, and manage on-air polls.
         </p>
 
-        {successMessage && mode === 'login' && (
+        {statusBanner && (
           <div
             role="status"
-            className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-300"
+            className="mt-5 rounded-2xl border border-emerald-400/35 bg-emerald-950/60 px-4 py-3 text-sm font-medium text-emerald-200"
           >
-            {successMessage}
+            {statusBanner}
           </div>
         )}
 
-        {mode === 'login' ? (
-          <form
-            onSubmit={(e) => void handleLoginSubmit(e)}
-            className="mt-6 space-y-4"
+        <form
+          onSubmit={(e) => void handleLoginSubmit(e)}
+          className="mt-6 space-y-4"
+        >
+          <div>
+            <label
+              htmlFor="admin-password"
+              className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#C7BCB0]"
+            >
+              Producer Password
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              autoFocus
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter studio password"
+              className="mt-2 w-full rounded-2xl border border-[#F7F1E8]/15 bg-[#0D0A09]/80 px-4 py-3 text-sm text-[#F7F1E8] placeholder:text-[#8F847A] transition focus:border-[#E3A93B] focus:bg-[#0D0A09] focus:outline-none focus:ring-2 focus:ring-[#E3A93B]/25"
+            />
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-sm text-red-200"
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="min-h-[48px] w-full rounded-2xl bg-[#E3A93B] px-5 py-3.5 text-sm font-extrabold tracking-wide text-[#110E0D] shadow-[0_12px_30px_rgba(227,169,59,0.28)] transition hover:bg-[#F0BC56] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8] disabled:opacity-60"
           >
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-stone-300"
-              >
-                Producer Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                autoFocus
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="mt-1.5 w-full rounded-xl border border-stone-700 bg-stone-950 px-3.5 py-3 text-sm text-white placeholder:text-stone-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25"
-              />
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-stone-950 transition hover:bg-amber-400 active:scale-[0.99] disabled:opacity-60"
-            >
-              {submitting ? 'Signing in...' : 'Open Producer Desk'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchMode('change-password')}
-              className="w-full rounded-xl border border-stone-700 bg-stone-950/60 px-4 py-2.5 text-xs font-semibold text-stone-300 transition hover:border-stone-500 hover:text-white"
-            >
-              Change Password
-            </button>
-          </form>
-        ) : (
-          <form
-            onSubmit={(e) => void handleChangePasswordSubmit(e)}
-            className="mt-6 space-y-4"
-          >
-            <div>
-              <label
-                htmlFor="current-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-stone-300"
-              >
-                Current Password
-              </label>
-              <input
-                id="current-password"
-                type="password"
-                autoFocus
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter current password"
-                className="mt-1.5 w-full rounded-xl border border-stone-700 bg-stone-950 px-3.5 py-3 text-sm text-white placeholder:text-stone-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="new-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-stone-300"
-              >
-                New Password
-              </label>
-              <input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={72}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="At least 8 characters"
-                className="mt-1.5 w-full rounded-xl border border-stone-700 bg-stone-950 px-3.5 py-3 text-sm text-white placeholder:text-stone-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="confirm-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-stone-300"
-              >
-                Confirm New Password
-              </label>
-              <input
-                id="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={72}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter new password"
-                className="mt-1.5 w-full rounded-xl border border-stone-700 bg-stone-950 px-3.5 py-3 text-sm text-white placeholder:text-stone-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25"
-              />
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-stone-950 transition hover:bg-amber-400 active:scale-[0.99] disabled:opacity-60"
-            >
-              {submitting ? 'Updating...' : 'Save New Password'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchMode('login')}
-              className="w-full rounded-xl border border-stone-700 bg-stone-950/60 px-4 py-2.5 text-xs font-semibold text-stone-300 transition hover:border-stone-500 hover:text-white"
-            >
-              ← Back to Sign In
-            </button>
-          </form>
-        )}
+            {submitting ? 'Signing in…' : 'Open Producer Dashboard'}
+          </button>
+        </form>
       </div>
     </div>
   );

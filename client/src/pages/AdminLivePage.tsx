@@ -1,170 +1,357 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { IncomingQueuePanel } from '../components/IncomingQueuePanel';
-import { PollLauncherPanel } from '../components/PollLauncherPanel';
-import { ReaderPanel } from '../components/ReaderPanel';
-import { useAdminLiveDesk } from '../hooks/useAdminLiveDesk';
-import { clearAdminToken, getAdminToken } from '../lib/authStorage';
+import { PollsDonutChart } from '../components/PollsDonutChart';
+import { TopicsBarChart } from '../components/TopicsBarChart';
+import { useAdminDesk } from '../context/adminDeskContext';
+import type { LiveSubmissionType } from '../types/joyTribe';
+
+interface LiveCategoryNav {
+  id: LiveSubmissionType;
+  label: string;
+  accentBadge: string;
+  activeTabClasses: string;
+  emptyCopy: string;
+}
+
+const LIVE_CATEGORIES: LiveCategoryNav[] = [
+  {
+    id: 'live_question',
+    label: 'Guest Question',
+    accentBadge: 'bg-[#E3A93B]/15 text-[#E3A93B] border-[#E3A93B]/35',
+    activeTabClasses:
+      'border-[#E3A93B] bg-[#E3A93B]/18 text-[#F7F1E8] shadow-[0_6px_18px_rgba(227,169,59,0.18)]',
+    emptyCopy:
+      'No approved guest questions right now. Approve items in Incoming Queue to bring them here.',
+  },
+  {
+    id: 'shoutout',
+    label: 'Shoutout / Birthday',
+    accentBadge: 'bg-[#E04E36]/15 text-[#F48A77] border-[#E04E36]/35',
+    activeTabClasses:
+      'border-[#E04E36] bg-[#E04E36]/20 text-[#F7F1E8] shadow-[0_6px_18px_rgba(224,78,54,0.2)]',
+    emptyCopy:
+      'No approved shoutouts or birthday wishes right now. Check Incoming Queue for pending entries.',
+  },
+  {
+    id: 'hot_take',
+    label: 'Hot Take',
+    accentBadge: 'bg-[#C92466]/18 text-[#F48DB4] border-[#C92466]/40',
+    activeTabClasses:
+      'border-[#C92466] bg-[#C92466]/20 text-[#F7F1E8] shadow-[0_6px_18px_rgba(201,36,102,0.2)]',
+    emptyCopy:
+      'No approved hot takes right now. Approve bold viewer takes from Incoming Queue to read on air.',
+  },
+];
+
+type MessageViewMode = 'approved' | 'read';
+
+function formatTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
 
 export function AdminLivePage() {
   const navigate = useNavigate();
-  const token = getAdminToken() ?? '';
-  const [readerFocusMode, setReaderFocusMode] = useState(false);
-
-  const handleLogout = useCallback(() => {
-    clearAdminToken();
-    navigate('/admin/login', { replace: true });
-  }, [navigate]);
-
   const {
+    submissions,
     pendingSubmissions,
     approvedSubmissions,
+    readSubmissions,
     polls,
     loading,
-    error,
-    isStreamLive,
     busySubmissionIds,
-    busyPollId,
     highlightedApprovedIds,
     moderateSubmission,
-    createPoll,
-    activatePoll,
-    closePoll,
-    reload,
-  } = useAdminLiveDesk(token, handleLogout);
+  } = useAdminDesk();
+
+  const [activeCategory, setActiveCategory] =
+    useState<LiveSubmissionType>('live_question');
+  const [viewMode, setViewMode] = useState<MessageViewMode>('approved');
+
+  // Chart datasets
+  const livePollsCount = polls.filter((poll) => poll.isActive).length;
+  const notLivePollsCount = polls.length - livePollsCount;
+
+  const brownsCouchCount = submissions.filter(
+    (s) => s.type === 'browns_couch' && s.status !== 'rejected'
+  ).length;
+  const topicRequestCount = submissions.filter(
+    (s) => s.type === 'topic_idea' && s.status !== 'rejected'
+  ).length;
+
+  // Live Show messages dataset (Approved ready to read vs. Read history)
+  const sourceMessages =
+    viewMode === 'approved' ? approvedSubmissions : readSubmissions;
+  const filteredMessages = sourceMessages.filter(
+    (item) => item.type === activeCategory
+  );
+  const currentCategoryMeta =
+    LIVE_CATEGORIES.find((cat) => cat.id === activeCategory) ??
+    LIVE_CATEGORIES[0];
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="h-72 animate-pulse rounded-3xl bg-[#1B1614]" />
+          <div className="h-72 animate-pulse rounded-3xl bg-[#1B1614]" />
+        </div>
+        <div className="h-80 animate-pulse rounded-3xl bg-[#1B1614]" />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-dvh bg-stone-100 pb-10">
-      {/* Studio Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-stone-900">
-                Joy Tribe — Producer &amp; Reader Desk
-              </h1>
-              <p className="text-xs text-stone-500">
-                Live moderation, J&apos;s on-set feed &amp; poll control
-              </p>
-            </div>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                isStreamLive
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-amber-50 text-amber-700'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isStreamLive ? 'animate-pulse bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
-              {isStreamLive ? 'SSE Connected' : 'Reconnecting'}
+    <div className="space-y-8">
+      {/* Top Dashboard Greeting & Quick Pending Alert */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
+            Live Broadcast Control
+          </p>
+          <h1
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="mt-1 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+          >
+            Studio Dashboard
+          </h1>
+        </div>
+
+        {pendingSubmissions.length > 0 && (
+          <Link
+            to="/admin/queue"
+            className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E3A93B]/45 bg-[#E3A93B]/12 px-4 py-2.5 text-xs font-bold text-[#F7F1E8] transition hover:bg-[#E3A93B]/20"
+          >
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#E3A93B]" />
+            <span>
+              {pendingSubmissions.length}{' '}
+              {pendingSubmissions.length === 1 ? 'message' : 'messages'}{' '}
+              awaiting approval in Incoming Queue
             </span>
+            <span aria-hidden="true" className="text-[#E3A93B]">
+              →
+            </span>
+          </Link>
+        )}
+      </div>
+
+      {/* ============================================================
+          SECTION 1: Interactive Studio Charts (Polls Donut + Topics Bar)
+         ============================================================ */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <PollsDonutChart
+          liveCount={livePollsCount}
+          notLiveCount={notLivePollsCount}
+          onSelectTab={(tab) => navigate(`/admin/polls?tab=${tab}`)}
+        />
+
+        <TopicsBarChart
+          brownsCouchCount={brownsCouchCount}
+          topicRequestCount={topicRequestCount}
+          onSelectType={(type) => navigate(`/admin/topics?type=${type}`)}
+        />
+      </div>
+
+      {/* ============================================================
+          SECTION 2: Live Show Messages by Category Sub-Navs
+         ============================================================ */}
+      <section className="studio-glass-strong rounded-3xl p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F7F1E8]/12 pb-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E04E36]">
+              On-Air Reader Feed
+            </p>
+            <h2
+              style={{ fontFamily: 'var(--font-display)' }}
+              className="mt-1 text-2xl font-bold text-[#F7F1E8]"
+            >
+              Live Show Messages
+            </h2>
+            <p className="mt-1 text-xs text-[#C7BCB0]">
+              {viewMode === 'approved'
+                ? 'Approved messages cleared by producers and ready to read aloud on air.'
+                : 'Previously read live show messages for reference.'}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Ready to Read vs. Read History Switcher */}
+          <div
+            role="group"
+            aria-label="Filter live show messages by read status"
+            className="inline-flex rounded-xl border border-[#F7F1E8]/14 bg-[#0D0A09]/70 p-1"
+          >
             <button
               type="button"
-              onClick={() => setReaderFocusMode((prev) => !prev)}
-              className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                readerFocusMode
-                  ? 'border-stone-900 bg-stone-900 text-white'
-                  : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
+              onClick={() => setViewMode('approved')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'approved'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                  : 'text-[#C7BCB0] hover:text-[#F7F1E8]'
               }`}
             >
-              {readerFocusMode ? 'Exit Reader Focus' : "J's Reader Focus"}
+              Ready to Read (
+              {
+                approvedSubmissions.filter((s) =>
+                  LIVE_CATEGORIES.some((cat) => cat.id === s.type)
+                ).length
+              }
+              )
             </button>
-            <Link
-              to="/admin/topics"
-              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
-            >
-              Topic Insights
-            </Link>
-            <Link
-              to="/"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-            >
-              Viewer View ↗
-            </Link>
             <button
               type="button"
-              onClick={handleLogout}
-              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100"
+              onClick={() => setViewMode('read')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'read'
+                  ? 'bg-[#F7F1E8]/14 text-[#F7F1E8]'
+                  : 'text-[#C7BCB0] hover:text-[#F7F1E8]'
+              }`}
             >
-              Log Out
+              Read History (
+              {
+                readSubmissions.filter((s) =>
+                  LIVE_CATEGORIES.some((cat) => cat.id === s.type)
+                ).length
+              }
+              )
             </button>
           </div>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void reload()}
-              className="shrink-0 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800"
-            >
-              Retry
-            </button>
-          </div>
-        )}
+        {/* Sub-Nav Category Tabs: Guest Question | Shoutout / Birthday | Hot Take */}
+        <nav
+          aria-label="Live show message categories"
+          className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        >
+          {LIVE_CATEGORIES.map((category) => {
+            const isSelected = activeCategory === category.id;
+            const count = sourceMessages.filter(
+              (item) => item.type === category.id
+            ).length;
 
-        {loading ? (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="h-96 animate-pulse rounded-2xl bg-stone-200 lg:col-span-4" />
-            <div className="h-96 animate-pulse rounded-2xl bg-stone-300 lg:col-span-5" />
-            <div className="h-96 animate-pulse rounded-2xl bg-stone-200 lg:col-span-3" />
-          </div>
-        ) : readerFocusMode ? (
-          <div className="mx-auto max-w-3xl">
-            <ReaderPanel
-              submissions={approvedSubmissions}
-              busyIds={busySubmissionIds}
-              highlightedIds={highlightedApprovedIds}
-              isFocusMode
-              onModerate={moderateSubmission}
-            />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <IncomingQueuePanel
-                submissions={pendingSubmissions}
-                busyIds={busySubmissionIds}
-                onModerate={moderateSubmission}
-              />
+            return (
+              <button
+                key={category.id}
+                id={`live-category-tab-${category.id}`}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setActiveCategory(category.id)}
+                className={`flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-all ${
+                  isSelected
+                    ? category.activeTabClasses
+                    : 'border-[#F7F1E8]/12 bg-[#F7F1E8]/[0.03] text-[#C7BCB0] hover:border-[#F7F1E8]/28 hover:text-[#F7F1E8]'
+                }`}
+              >
+                <span className="text-sm font-bold">{category.label}</span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${category.accentBadge}`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Filtered Message Cards */}
+        <div className="mt-6">
+          {filteredMessages.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#F7F1E8]/16 bg-[#0D0A09]/45 px-6 py-12 text-center">
+              <p
+                style={{ fontFamily: 'var(--font-display)' }}
+                className="text-lg font-bold text-[#F7F1E8]"
+              >
+                {viewMode === 'approved'
+                  ? `No ${currentCategoryMeta.label} messages ready`
+                  : `No read ${currentCategoryMeta.label} messages yet`}
+              </p>
+              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#C7BCB0]">
+                {viewMode === 'approved'
+                  ? currentCategoryMeta.emptyCopy
+                  : 'Messages you mark as read on air will appear here for reference.'}
+              </p>
+              {viewMode === 'approved' && (
+                <Link
+                  to="/admin/queue"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[#E3A93B]/45 bg-[#E3A93B]/12 px-4 py-2 text-xs font-bold text-[#E3A93B] transition hover:bg-[#E3A93B]/20"
+                >
+                  Open Incoming Queue →
+                </Link>
+              )}
             </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {filteredMessages.map((item) => {
+                const isBusy = busySubmissionIds.includes(item._id);
+                const isFresh = highlightedApprovedIds.includes(item._id);
+                const sender = item.isAnonymous ? 'Anonymous' : item.senderName;
 
-            <div className="lg:col-span-5">
-              <ReaderPanel
-                submissions={approvedSubmissions}
-                busyIds={busySubmissionIds}
-                highlightedIds={highlightedApprovedIds}
-                isFocusMode={false}
-                onModerate={moderateSubmission}
-              />
-            </div>
+                return (
+                  <article
+                    key={item._id}
+                    className={`flex flex-col justify-between rounded-2xl border p-5 transition-all duration-300 ${
+                      isFresh
+                        ? 'border-[#E3A93B] bg-[#1D1713] ring-2 ring-[#E3A93B]/35'
+                        : 'border-[#F7F1E8]/12 bg-[#161210]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${currentCategoryMeta.accentBadge}`}
+                          >
+                            {currentCategoryMeta.label}
+                          </span>
+                          {isFresh && (
+                            <span className="rounded-full bg-[#E3A93B] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#110E0D]">
+                              New
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-medium text-[#8F847A]">
+                          {formatTime(item.createdAt)}
+                        </span>
+                      </div>
 
-            <div className="lg:col-span-3">
-              <PollLauncherPanel
-                polls={polls}
-                busyPollId={busyPollId}
-                onCreatePoll={createPoll}
-                onActivatePoll={activatePoll}
-                onClosePoll={closePoll}
-              />
+                      <p className="mt-4 whitespace-pre-wrap text-base font-semibold leading-relaxed text-[#F7F1E8] sm:text-lg">
+                        &ldquo;{item.content}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F7F1E8]/10 pt-4">
+                      <p className="text-xs font-semibold text-[#C7BCB0]">
+                        — {sender}
+                        {item.location ? ` · ${item.location}` : ''}
+                      </p>
+
+                      {viewMode === 'approved' ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void moderateSubmission(item._id, 'read')}
+                          className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-[#0B1610] transition hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50"
+                        >
+                          {isBusy ? 'Updating…' : '✓ Mark as Read'}
+                        </button>
+                      ) : (
+                        <span className="rounded-full border border-[#F7F1E8]/15 bg-[#F7F1E8]/[0.06] px-3 py-1 text-[11px] font-bold text-[#C7BCB0]">
+                          ✓ Read on Air
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

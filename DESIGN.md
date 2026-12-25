@@ -3,8 +3,8 @@
 > **Product:** Joy Tribe — Live Audience Companion for *The Morayo Show* & *Brown's Couch*  
 > **Brand Reference:** [themorayoshow.com](https://themorayoshow.com)  
 > **Visual Direction:** Warm Editorial Dark Studio  
-> **Scope:** Public Viewer Experience (`/`, `/live-show`, `/browns-couch`)  
-> **Target Audience:** Live TV & YouTube viewers joining primarily via on-screen QR code on mobile phones (often over 3G/4G mobile data) as well as desktop/tablet viewers.
+> **Scope:** Public Viewer Experience (`/`, `/live-show`, `/browns-couch`) & Producer Admin Dashboard (`/admin/login`, `/admin/live`, `/admin/queue`, `/admin/polls`, `/admin/topics`, `/admin/password`)  
+> **Target Audience:** Live TV & YouTube viewers joining primarily via on-screen QR code on mobile phones, plus on-set producers and readers managing live studio engagement on laptop/tablet.
 
 ---
 
@@ -184,3 +184,46 @@ A dual-panel interactive **Image Accordion** where both sub-options share the sa
 * **Reduced Motion:** `@media (prefers-reduced-motion: reduce)` disables breathing scale loops, zoom transitions, parallax, and spring slides in favor of instant/opacity fades.
 * **Keyboard & Screen Readers:** Tour modal traps focus cleanly and closes on `Escape`; accordion rails are real `<button>` elements with `aria-expanded`; all interactive controls have unique IDs and `>= 44×44px` tap targets.
 * **Mobile Data Budget:** Total viewer initial hero payload (`tms-logo.png` + `morayo-hero-cutout.webp`) targeted under `220 KB` (down from `1.17 MB`).
+
+---
+
+## 7. Producer & Admin Studio Dashboard (`/admin/*`)
+
+The Producer Dashboard extends the exact same **Warm Editorial Dark Studio** design system (`#110E0D` obsidian canvas, `#1B1614` elevated studio cards, `#F7F1E8` ivory ink, `#E3A93B` gold, `#E04E36` coral, `#C92466` rose, and `#22C55E` live emerald) into a spacious, multi-page broadcast control room—eliminating the cramped 3-column squeeze of the original V1 screen.
+
+### 7.1 Persistent Admin Shell (`AdminLayout`)
+Every authenticated admin route shares one persistent top studio navigation bar and one live SSE connection (`AdminDeskProvider`):
+* **Brand Mark:** `tms-logo.png` (inverted ivory) linking directly to `/admin/live`.
+* **Primary Nav Links:**
+  * **Dashboard** (`/admin/live`) — always 1 click away from any admin page.
+  * **Incoming Queue** (`/admin/queue`) — displays a live badge count of `pending` submissions awaiting approval.
+  * **Polls** (`/admin/polls`) — displays a live emerald badge of active polls.
+  * **Change Password** (`/admin/password`) — strictly available only after authentication (removed from `/admin/login`).
+* **Right Utilities:** Live SSE status indicator (`SSE Connected` / `Reconnecting`), `Viewer View ↗`, and `Log Out`.
+
+### 7.2 Central Dashboard (`/admin/live`)
+* **Top Section — Interactive Studio Charts (2-column responsive grid):**
+  1. **Polls Donut Chart (`PollsDonutChart`):** Custom accessible SVG donut comparing **Live** (`#22C55E`) vs. **Not Live** (`#5C524B` / `#E3A93B` hover highlight) poll counts with total polls centered inside the ring. Clicking the chart or a slice opens `/admin/polls` (pre-selecting `Live` or `Not Live`).
+  2. **Topics & Stories Bar Chart (`TopicsBarChart`):** Custom accessible SVG vertical bar chart comparing **Brown's Couch** (`#E3A93B`) vs. **Show Topic Requests** (`#C92466`) submission counts (rejected excluded). Clicking either bar navigates straight to `/admin/topics?type=browns_couch` or `/admin/topics?type=topic_idea`.
+* **Bottom Section — Live Show Messages (Replaces J's Reader Panel):**
+  * Clean horizontal category sub-navs: **Guest Question**, **Shoutout / Birthday**, and **Hot Take**, each with live item count badges.
+  * Defaults to **Ready to Read** (`approved` messages promoted from Incoming Queue, with newly-approved highlight pulse and 1-click **✓ Mark as Read** button), plus a clean toggle to review **Read History** (`read`).
+
+### 7.3 Dedicated Polls Manager (`/admin/polls`)
+* **Header & Link-Style Creation Trigger:** Features two clear sub-navs (**Live** and **Not Live** with counts) alongside an inline link-styled `"Create new poll"` span (`role="button"`, warm gold underline on hover, intentionally light—not a heavy button).
+* **Spacious Poll Cards (2-column grid on desktop):** Each card displays status pill, question, real-time vote progress bars, primary **Go Live / Close Poll** action, and a clearly separated **Delete** control with inline 2-step confirmation (`Delete` → `Confirm Delete` / `Cancel`) to prevent accidental mid-broadcast deletion.
+* **Centered Create Poll Modal (`CreatePollModal`):**
+  * Opens centered over a dimmed studio backdrop (`bg-black/65 backdrop-blur-xs`).
+  * Collects Poll Question (`max 160 chars`) and 2–4 unique options (`max 80 chars`).
+  * **Success Confirmation State:** Plays a crisp animated green SVG checkmark (`stroke-dashoffset` draw-in animation) directly above:
+    > *"Poll created but not made live. Please go to the Not Live section to activate the poll."*
+  * Provides quick **"Go to Not Live"** and **"Close"** buttons.
+
+### 7.4 Filtered Topics & Stories View (`/admin/topics`)
+* Driven by clicking either bar on the Dashboard Bar Chart (`?type=browns_couch` or `?type=topic_idea`), strictly scoped to that chosen submission type (with a subtle top switcher to pivot cleanly if needed).
+* Displays category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`) with per-category counts and spacious quote cards showing sender, location, timestamp, and status.
+
+### 7.5 Incoming Queue (`/admin/queue`) & Authenticated Security (`/admin/password`)
+* **Incoming Queue (`/admin/queue`):** Full-width moderation workspace for `pending` viewer submissions with quick filter pills (`All`, `Live Show`, `Topics & Stories`) and 1-click **Approve**, **Mark Read**, and **Reject** actions.
+* **Change Password (`/admin/password`) & Sign-In (`/admin/login`):** `/admin/login` only authenticates admins; `/admin/password` sits behind `RequireAdminAuth` and JWT-protected `POST /api/admin/change-password`. On successful password update, the admin token is cleared and the user is redirected to `/admin/login` with a confirmation banner.
+

@@ -20,13 +20,12 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
    - **Tab 2: Live Show** — Submit a message tagged as `Guest Question`, `Shoutout / Birthday`, or `Hot Take` (optional name/location, optional "Stay Anonymous" toggle, max 280 chars).
    - **Tab 3: Topics & Brown's Couch** — Submit a topic request or async personal story for *Brown's Couch* with a broad category selector (`Marriage`, `Culture`, `Parenting`, `Career`, `Other`) and an anonymous toggle.
 
-2. **Producer & Reader Desk (`/admin/live`) — Private (JWT Protected)**
-   - **Incoming Queue:** Real-time feed of `pending` submissions with 1-click **Approve**, **Reject**, and **Mark as Read** buttons.
-   - **J's Reader Panel:** Clean, high-contrast list showing *only* `approved` items for the on-set reader to read aloud without scrolling through trolls.
-   - **Poll Launcher:** Create a poll (question + 2–4 options), toggle Go Live and Close Poll independently (multiple polls can be live at once)
-
-3. **Producer Topic Insights (`/admin/topics`) — Private (JWT Protected)**
-   - Groups `Topics & Brown's Couch` submissions by category card, showing total submission count and expandable viewer quotes/stories.
+2. **Producer Control Center (`/admin/*`) — Private (JWT Protected)**
+   - **Central Dashboard (`/admin/live`):** Interactive **Polls Donut Chart** (Live vs. Not Live) and **Topics & Stories Bar Chart** (Brown's Couch vs. Show Topic Requests), plus categorized **Live Show Messages** (`Guest Question`, `Shoutout / Birthday`, `Hot Take`) displaying approved on-air cards with 1-click **Mark as Read** and a **Read History** toggle.
+   - **Incoming Queue (`/admin/queue`):** Dedicated real-time moderation feed of `pending` submissions with 1-click **Approve**, **Mark Read**, and **Reject** buttons.
+   - **Polls Manager (`/admin/polls`):** Dedicated poll management with **Live** and **Not Live** sub-navs, a link-style `"Create new poll"` modal trigger, independent **Go Live / Close Poll** toggles, and safe **Delete Poll** controls.
+   - **Topics & Stories Drill-Down (`/admin/topics?type=...`):** Reached by clicking either bar on the Dashboard chart; displays strictly **Brown's Couch Stories** or **Show Topic Requests** filtered by category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`).
+   - **Change Password (`/admin/password`):** Authenticated-only password rotation (removed from `/admin/login`); signs the admin out cleanly upon success to verify the new credentials.
 
 ## 5. MongoDB Schemas
 ### `Submission`
@@ -49,12 +48,13 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 - `POST /api/submissions` — Public (rate-limited: 5 req/min per IP). Validates & saves submission; notifies admin SSE stream.
 - `GET /api/polls/active` — Public. Returns all currently active polls and current vote counts.
 - `POST /api/polls/:id/vote` — Public (rate-limited: 10 req/min per IP). Atomically increments chosen option vote (`$inc`) and broadcasts updated totals via SSE.
-- `POST /api/admin/login` — Verifies admin password against env hash; returns JWT.
+- `POST /api/admin/login` — Public (rate-limited). Verifies admin password against DB/env hash; returns JWT.
+- `POST /api/admin/change-password` — Admin only (JWT protected + rate-limited). Verifies current password and updates stored bcrypt hash.
 - `GET /api/admin/submissions?status=pending` — Admin only.
 - `PATCH /api/admin/submissions/:id` — Admin only. Updates status (`approved` / `read` / `rejected`) and broadcasts via SSE.
-- `POST /api/admin/polls` & `PATCH /api/admin/polls/:id/activate` — Admin only.
+- `GET /api/admin/polls`, `POST /api/admin/polls`, `PATCH /api/admin/polls/:id/activate`, `PATCH /api/admin/polls/:id/close`, `DELETE /api/admin/polls/:id` — Admin only. Deleting an active poll broadcasts `poll:closed` (and `poll:deleted`) via SSE.
 - `GET /api/admin/topics/summary` — Admin only. MongoDB aggregation grouping topic/story submissions by category with counts.
-- `GET /api/stream` — Public SSE endpoint for live poll updates; `GET /api/admin/stream` for Producer/Reader queue updates.
+- `GET /api/stream` — Public SSE endpoint for live poll updates; `GET /api/admin/stream` for Producer queue updates.
 
 ## 7. Error Handling & Resilience
 - **Custom Error Class (`src/utils/AppError.ts`):** Extends `Error` with `statusCode: number` and `isOperational: boolean` so controllers can throw clean HTTP errors (e.g., `new AppError("Poll not found", 404)`).

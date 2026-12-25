@@ -107,12 +107,16 @@ import type {
   }
 
   export async function changeAdminPassword(
+    token: string,
     currentPassword: string,
     newPassword: string
   ): Promise<string> {
     const res = await fetch(`${API_BASE}/api/admin/change-password`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify({ currentPassword, newPassword }),
     });
   
@@ -185,6 +189,14 @@ import type {
     return request<Poll>(
       `/api/admin/polls/${pollId}/close`,
       { method: 'PATCH' },
+      token
+    );
+  }
+
+  export function deleteAdminPoll(token: string, pollId: string): Promise<Poll> {
+    return request<Poll>(
+      `/api/admin/polls/${pollId}`,
+      { method: 'DELETE' },
       token
     );
   }
