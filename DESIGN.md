@@ -1,0 +1,186 @@
+# Joy Tribe — Visual & Interaction Design System (`DESIGN.md`)
+
+> **Product:** Joy Tribe — Live Audience Companion for *The Morayo Show* & *Brown's Couch*  
+> **Brand Reference:** [themorayoshow.com](https://themorayoshow.com)  
+> **Visual Direction:** Warm Editorial Dark Studio  
+> **Scope:** Public Viewer Experience (`/`, `/live-show`, `/browns-couch`)  
+> **Target Audience:** Live TV & YouTube viewers joining primarily via on-screen QR code on mobile phones (often over 3G/4G mobile data) as well as desktop/tablet viewers.
+
+---
+
+## 1. Brand Soul & Design Principles
+
+*The Morayo Show* is Africa's premier daily talk show—warm, bold, fearless, deeply conversational, and distinctly Lagos-to-the-world. The UI must feel like stepping onto a lit television studio floor rather than filling out a generic web form.
+
+1. **Physical Depth Over Flatness:** Foreground photography (Morayo's cutout silhouette), interactive UI controls, and ambient studio lighting sit on distinct Z-planes so navigation literally emerges from the host's world.
+2. **Photography Leads, Glass Frames:** Full-bleed broadcast photography anchors every view. Forms live inside warm, dark frosted glass (`backdrop-filter: blur`) with directional gradient scrims that protect Morayo's face and guarantee WCAG AA text legibility.
+3. **Resilient on Slow Connections:** Live TV viewers scan QR codes on real mobile networks. Heavy PNGs are optimized to WebP (~80% smaller), the hero image preloads in `<head>`, and the opening logo splash gracefully adapts to slow connections instead of showing broken layouts.
+4. **Zero-Friction Participation:** No login, 1-tap anonymous polling, thumb-friendly `>= 44px` tap targets, and a 15-second skippable first-time tour powered by `localStorage`.
+
+---
+
+## 2. Color System — Warm Editorial Dark Studio
+
+Colors are sampled directly from *The Morayo Show* studio photography (velvet mustard chair, Benin coral beads, walnut wood paneling, brass lamps, and metallic ruby blazer).
+
+| Token | Hex | Role |
+| :--- | :--- | :--- |
+| `--color-studio-bg` | `#110E0D` | Primary page canvas (warm obsidian / deep espresso) |
+| `--color-studio-elevated` | `#1B1614` | Elevated studio surfaces & fallback card backgrounds |
+| `--color-studio-glass` | `rgba(22, 17, 15, 0.72)` | Frosted glass panels over photography (`blur(20px)`) |
+| `--color-studio-glass-strong` | `rgba(17, 14, 13, 0.86)` | High-contrast form cards & onboarding modal |
+| `--color-studio-border` | `rgba(247, 241, 232, 0.13)` | Subtle hairline borders on glass surfaces |
+| `--color-studio-border-hover` | `rgba(227, 169, 59, 0.45)` | Hover/focus border highlight |
+| `--color-ink-primary` | `#F7F1E8` | Warm ivory primary text (contrast `> 14:1` on obsidian) |
+| `--color-ink-secondary` | `#C7BCB0` | Muted warm stone body & helper copy |
+| `--color-ink-muted` | `#8F847A` | Subtle captions, character counters, inactive states |
+| `--color-gold` | `#E3A93B` | Primary brand accent (velvet mustard chair & brass lamps) |
+| `--color-gold-hover` | `#F0BC56` | Hover state for primary gold CTAs |
+| `--color-coral` | `#E04E36` | Live broadcast & `/live-show` accent (Benin coral beads) |
+| `--color-rose` | `#C92466` | Contextual accent for *Show Topic Request* panel (magenta blazer) |
+| `--color-live-green` | `#22C55E` | SSE connected indicator dot |
+| `--color-danger` | `#F87171` | Validation & network error feedback |
+
+> **Anti-Patterns Explicitly Avoided:** No purple-on-dark gradients, no neon glowing borders, no CSS gradient text fills on headlines, no grid/particle backgrounds, no over-nested cards.
+
+---
+
+## 3. Typography
+
+Loaded via Google Fonts in `client/index.html` with `display=swap`:
+
+* **Display / Editorial Headings (`--font-display`):** `Playfair Display` (Weights `600`, `700`, Italic `600`)
+  * Used for hero title, page headings, and accordion panel titles.
+  * Tight tracking (`-0.02em`), line-height `1.1–1.18`.
+* **UI / Body / Forms (`--font-sans`):** `Plus Jakarta Sans` (Weights `400`, `500`, `600`, `700`, `800`)
+  * Used for nav buttons, poll options, form labels, inputs, badges, and onboarding copy.
+  * Poll vote counts and percentages always use `font-variant-numeric: tabular-nums`.
+
+### Type Scale
+| Element | Mobile (`<768px`) | Desktop (`>=768px`) | Font |
+| :--- | :--- | :--- | :--- |
+| Hero Display Title | `2.1rem` (`34px`) | `3.5rem` (`56px`) | Playfair Display 700 |
+| Section Heading (`Live Polls`, Page `<h1>`) | `1.65rem` (`26px`) | `2.25rem` (`36px`) | Playfair Display 700 |
+| Hero Nav Button Label | `0.95rem` (`15px`) | `1.1rem` (`18px`) | Plus Jakarta Sans 700 |
+| Body / Form Input | `0.9375rem` (`15px`) | `0.9375rem` (`15px`) | Plus Jakarta Sans 400/500 |
+| Eyebrow / Micro-label | `0.7rem` (`11px`, `+0.14em` tracking, uppercase) | `0.75rem` (`12px`) | Plus Jakarta Sans 700 |
+
+---
+
+## 4. Photography & Asset Pipeline
+
+All source images are optimized and stored in `client/public/images/` so Vite serves them cleanly with immutable URLs and `<link rel="preload">` support.
+
+| Target File | Source | Treatment & Framing | Target Budget |
+| :--- | :--- | :--- | :--- |
+| `tms-logo.png` | `TMS-logo.png` (`349×182`) | Keep original transparent PNG; render crisp ivory/white on dark surfaces via CSS `brightness-0 invert`. | `21.5 KB` |
+| `morayo-hero-cutout.webp` | `frontLayout.png` (`665×886`) | **Background removed:** Isolate Morayo & her mustard-gold velvet armchair cleanly (removing the seasonal Christmas tree & side table) into a transparent WebP cutout so Button 1 physically tucks behind her silhouette year-round. | `<= 180 KB` |
+| `live-show-bg.webp` | `liveShow.png` (`1080×1440`) | Lossy WebP (`q=82`, max width `1200px`). Mobile: `object-top` so coral crown & face stay clear above the scrim. Desktop: left-weighted editorial frame. | `<= 200 KB` |
+| `browns-couch-bg.webp` | `brownsCouch.jpg` (`1280×720`) | Lossy WebP (`q=82`). `object-center` so both hosts on the cream couch remain framed inside the active accordion panel. | `<= 130 KB` |
+| `topic-request-bg.webp` | `showTopicRequest.png` (`1500×2000`) | Lossy WebP (`q=82`, max width `1200px`). `object-[50%_18%]` so Morayo's face and structured magenta blazer remain focal. | `<= 200 KB` |
+
+---
+
+## 5. Page-by-Page Architecture & Spatial Layout
+
+### 5.1 Opening Logo Splash Screen (`SplashScreen`)
+* **Canvas:** Full-viewport fixed overlay (`z-50`, `#110E0D`) with a subtle warm studio radial spotlight (`rgba(227, 169, 59, 0.14)`).
+* **Logo:** `tms-logo.png` rendered in crisp warm white (`filter: brightness(0) invert(1)`), centered, `w-44 sm:w-56`.
+* **State Machine:**
+  1. `HOLD` (`0 → 1000ms`): Logo fades & scales subtly into view (`0.92 → 1.0`).
+  2. `LOADING_BREATHE` (only if `!(heroImageReady && pollsSettled)` after `1000ms`): Smooth continuous breathing loop (`scale(0.95) ↔ scale(1.06)`, `1.6s ease-in-out infinite`) with a quiet `"Connecting to studio…"` micro-caption after `2.5s`.
+  3. `SAFETY_RELEASE` (`5500ms` max): Forces transition even if the network stalls completely so viewers are never stuck.
+  4. `ZOOM_TRANSITION` (`650ms cubic-bezier(0.22, 1, 0.36, 1)`): Logo zooms cleanly (`scale(1) → scale(6.5)`) while cross-fading `opacity: 1 → 0`, revealing the underlying Hero (`scale(1.04) → scale(1)`).
+  5. `DONE`: Unmounts overlay, writes `sessionStorage['joy_tribe_splash_seen'] = '1'`, and triggers the staggered entrance of the 3 hero nav buttons.
+* **Reduced Motion:** Replaces zoom with a clean `350ms` opacity cross-fade.
+
+---
+
+### 5.2 Home Page (`/`) — Depth Hero + Live Polls
+
+#### Section A: Full-Viewport Depth Hero (`min-h-dvh`)
+Inspired directly by `layout_picture.jpg`, built with **3 physical Z-layers**:
+
+```text
+Z-0  (Background):  Deep espresso studio canvas (#110E0D) + warm amber radial key light
+                    + subtle film grain + subtle "THE MORAYO SHOW" watermark texture
+Z-10 (Midground):   3 diagonally staggered interactive Nav Buttons emerging from
+                    behind Morayo's right shoulder/arm:
+                      1. [ Live Polls ]   (partially tucked behind Morayo's shoulder, live count badge)
+                      2. [ Live Show ]    (stepped down & right)
+                      3. [ Brown's Couch ](stepped further down & right)
+Z-20 (Foreground):  morayo-hero-cutout.webp (pointer-events-none, drop-shadow)
+                    positioned so Morayo's shoulder/arm overlaps the left edge of Button 1!
+Z-30 (Chrome):      Minimal top header (TMS logo top-left, Live SSE dot + ? Tour button top-right)
+```
+
+* **Entrance Choreography:** Right after the splash ends, Buttons 1, 2, and 3 slide out from behind Morayo (`translateX(-56px) opacity-0 → translateX(0) opacity-100`) with `110ms` stagger and spring easing (`cubic-bezier(0.16, 1, 0.3, 1)`).
+* **Interactive Depth:**
+  * Desktop pointer movement applies subtle inverse parallax (`±8px` on Morayo cutout, `±3px` on buttons) via lightweight `requestAnimationFrame` / CSS custom properties.
+  * Hovering Button 1 gently slides it further out (`translateX(+8px)`) from behind her shoulder with a warm gold accent bar.
+* **Responsive Behavior:**
+  * **Desktop / Tablet (`md+`):** Exact sketch composition—Morayo anchored center-left/bottom-left (`h-[84dvh]`), 3 generous glass-and-gold staggered cards stepping diagonally down-right from behind her shoulder.
+  * **Mobile (`<768px`):** Morayo anchored bottom-left (`-left-6`, `w-[74vw] max-w-[320px]`), editorial title cleanly above her, and the 3 staggered pills emerging from behind her right arm/chair edge along the right half (`w-[62vw] min-w-[205px]`, `min-h-[52px]`), keeping every button clearly readable and thumb-tappable while preserving the exact "tucked behind Morayo" depth overlap on Button 1.
+* **Actions:**
+  * **Live Polls:** Smooth-scrolls (`scrollIntoView({ behavior: 'smooth' })`) to `#live-polls` directly below the hero. Displays live active poll count badge when `polls.length > 0`.
+  * **Live Show:** Navigates to `/live-show`.
+  * **Brown's Couch:** Navigates to `/browns-couch`.
+
+#### Section B: Live Polls (`#live-polls`)
+* Anchored directly below the `min-h-dvh` hero on `#110E0D` with a soft warm transition gradient.
+* Sticky compact `ViewerHeader` activates once the user scrolls past the hero, giving instant 1-tap jumps to `Live Show`, `Brown's Couch`, or `Top`.
+* Poll cards use frosted studio glass (`--color-studio-glass-strong`), warm gold option hover states, smooth animated gold percentage bars (`duration-500 ease-out`), and high-contrast `"Your vote"` pill.
+
+---
+
+### 5.3 Live Show Page (`/live-show`)
+* **Background:** Full-viewport `live-show-bg.webp` (Morayo in royal coral Benin beads).
+* **Composition:**
+  * **Mobile:** Portrait photo pinned `object-top` across the top `~36dvh` with a seamless bottom-to-top dark obsidian gradient scrim melting into the frosted glass submission form below.
+  * **Desktop (`lg+`):** Editorial split canvas—left `46%` showcases Morayo cleanly framed with subtle studio vignette; right `54%` houses the frosted glass `LiveShowTab` form card (`max-w-lg`) centered vertically.
+* **Color Accent:** Benin Coral (`#E04E36`) active type pills (`Guest Question`, `Shoutout / Birthday`, `Hot Take`), warm gold submit CTA, clean `Stay Anonymous` switch.
+* **Navigation:** Persistent `ViewerHeader` with `← Home` / quick links to `Live Polls` (`/#live-polls`) and `Brown's Couch` (`/browns-couch`).
+
+---
+
+### 5.4 Brown's Couch & Show Topic Request Page (`/browns-couch`) — Image Accordion
+A dual-panel interactive **Image Accordion** where both sub-options share the same submission form (`TopicsTab`), while smoothly transforming the studio environment behind them.
+
+#### Desktop (`md+`) — Horizontal Image Accordion
+* Full-height (`min-h-[calc(100dvh-64px)]`) flex container with two panels (`transition-[flex-grow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]`):
+  * **Active Panel (`flex-[5]` / ~82–84% width):** Full background image (`browns-couch-bg.webp` or `topic-request-bg.webp`) with directional dark gradient scrim + centered frosted glass form card (`max-w-xl`).
+  * **Collapsed Panel (`flex-[0.85]` / `min-w-[84px] max-w-[130px]`):** Dimmed preview slice of the other photo (`brightness-50 hover:brightness-75`), subtle vertical border separator, rotated editorial title (`BROWN'S COUCH STORY` or `SHOW TOPIC REQUEST`), and a subtle `"Switch →"` indicator. Clicking anywhere on the collapsed rail smoothly eases it open while sliding the previous panel to the opposite side!
+
+#### Mobile (`<768px`) — Vertical Photo Accordion
+* To keep typing comfortable on narrow screens, the accordion adapts cleanly to a vertical stack:
+  * **Inactive Option:** Collapses to a sleek `68px` full-width photo banner strip at the top (showing a horizontal peek of its photo, bold title, and `"Tap to switch"` chevron).
+  * **Active Option:** Expands smoothly below it with its full photo backdrop (`object-center` for Couch, `object-[50%_18%]` for Topic Request) + dark gradient scrim + full-width frosted glass form card.
+
+#### Contextual Form Harmony
+* **Brown's Couch Story (`type = "browns_couch"`):** Warm gold/amber accent (`#E3A93B`), `Stay Anonymous` defaults **ON** for privacy.
+* **Show Topic Request (`type = "topic_idea"`):** Rich ruby-rose accent (`#C92466`) harmonized with Morayo's magenta blazer, `Stay Anonymous` remains toggleable (defaults **OFF** so viewers can get credited if they want, or toggle ON anytime).
+
+---
+
+### 5.5 First-Time Visitor Guided Tour (`OnboardingTour`)
+* **First-Time Detection (Zero Login):**
+  * Checks `localStorage.getItem('joy_tribe_tour_v1')`.
+  * Absent → eligible to auto-launch once `splashDone && heroButtonsEntered` (+ `400ms` breather).
+  * Completing or clicking `Skip` writes `'completed'` or `'dismissed'` to `localStorage` so returning viewers aren't interrupted on future episodes.
+  * Replayable anytime via the `?` icon in `ViewerHeader`.
+* **Visual Mechanics:**
+  * Dark translucent backdrop (`rgba(10, 8, 7, 0.72)`) with a crisp rounded highlight ring around the spotlighted Hero nav button (`getBoundingClientRect()` tracked on resize/scroll).
+  * Compact floating card (`max-w-[320px]`, warm dark glass, gold progress dots `1–4`, `Skip`, `Back`, `Next` / `Let's Join In`).
+* **4 Concise Steps (15-second live-TV cadence):**
+  1. **Welcome to Joy Tribe:** *"You're connected live to The Morayo Show studio. Here's a quick 15-second look at how to join in."*
+  2. **Spotlight → `Live Polls` button:** *"Vote in live studio polls with one tap and watch audience results update in real time. Tap here to jump straight to today's polls."*
+  3. **Spotlight → `Live Show` button:** *"Have a question for today's guest, a birthday shoutout, or a bold hot take? Send it straight to the producer desk."*
+  4. **Spotlight → `Brown's Couch` button:** *"Share a confidential story for Brown's Couch or pitch a topic you want Morayo to unpack on an upcoming episode."*
+
+---
+
+## 6. Accessibility, Motion & Performance Checklist
+* **Contrast:** All primary text on frosted glass cards meets WCAG AA (`>= 4.5:1`).
+* **Reduced Motion:** `@media (prefers-reduced-motion: reduce)` disables breathing scale loops, zoom transitions, parallax, and spring slides in favor of instant/opacity fades.
+* **Keyboard & Screen Readers:** Tour modal traps focus cleanly and closes on `Escape`; accordion rails are real `<button>` elements with `aria-expanded`; all interactive controls have unique IDs and `>= 44×44px` tap targets.
+* **Mobile Data Budget:** Total viewer initial hero payload (`tms-logo.png` + `morayo-hero-cutout.webp`) targeted under `220 KB` (down from `1.17 MB`).

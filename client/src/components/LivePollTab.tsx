@@ -34,12 +34,13 @@ export function LivePollTab({
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
-        <div className="h-5 w-2/3 animate-pulse rounded bg-stone-200" />
-        <div className="mt-5 space-y-3">
-          <div className="h-12 animate-pulse rounded-xl bg-stone-100" />
-          <div className="h-12 animate-pulse rounded-xl bg-stone-100" />
-          <div className="h-12 animate-pulse rounded-xl bg-stone-100" />
+      <div className="studio-glass-strong rounded-3xl p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7">
+        <div className="h-4 w-24 animate-pulse rounded-full bg-[#E3A93B]/20" />
+        <div className="mt-4 h-6 w-3/4 animate-pulse rounded-lg bg-[#F7F1E8]/12" />
+        <div className="mt-6 space-y-3">
+          <div className="h-14 animate-pulse rounded-2xl bg-[#F7F1E8]/7" />
+          <div className="h-14 animate-pulse rounded-2xl bg-[#F7F1E8]/7" />
+          <div className="h-14 animate-pulse rounded-2xl bg-[#F7F1E8]/7" />
         </div>
       </div>
     );
@@ -47,12 +48,12 @@ export function LivePollTab({
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-        <p className="text-sm font-medium text-red-800">{error}</p>
+      <div className="rounded-3xl border border-red-400/30 bg-red-950/45 p-7 text-center backdrop-blur-xl">
+        <p className="text-sm font-medium text-red-200">{error}</p>
         <button
           type="button"
           onClick={() => void onRetry()}
-          className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800"
+          className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#E3A93B] px-5 py-2.5 text-sm font-bold text-[#110E0D] transition hover:bg-[#F0BC56] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B]"
         >
           Try Again
         </button>
@@ -62,16 +63,34 @@ export function LivePollTab({
 
   if (polls.length === 0) {
     return (
-      <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-xs">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-xl">
-          📊
+      <div className="studio-glass-strong rounded-3xl p-8 text-center shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-10">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E3A93B]/30 bg-[#E3A93B]/10 text-[#E3A93B]">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3v18h18" />
+            <rect x="7" y="10" width="3" height="7" rx="1" />
+            <rect x="13" y="6" width="3" height="11" rx="1" />
+            <rect x="19" y="13" width="2" height="4" rx="1" />
+          </svg>
         </div>
-        <h2 className="mt-4 text-lg font-bold text-stone-900">
+        <h3
+          style={{ fontFamily: 'var(--font-display)' }}
+          className="mt-5 text-2xl font-bold text-[#F7F1E8]"
+        >
           No Live Polls Right Now
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600">
-          Stay on this page—when the studio launches a poll, it will pop up here
-          automatically.
+        </h3>
+        <p className="mx-auto mt-2.5 max-w-sm text-sm leading-relaxed text-[#C7BCB0]">
+          Stay right here—as soon as the studio launches a poll during the
+          broadcast, it will appear automatically.
         </p>
       </div>
     );
@@ -103,7 +122,7 @@ export function LivePollTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {polls.map((poll) => {
         const votedOptionId = votedMap[poll._id] ?? null;
         const hasVoted = Boolean(votedOptionId);
@@ -113,27 +132,30 @@ export function LivePollTab({
         return (
           <section
             key={poll._id}
-            className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+            className="studio-glass-strong rounded-3xl p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-amber-600" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E3A93B]/35 bg-[#E3A93B]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E3A93B]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#E3A93B]" />
                 Live Poll
               </span>
-              <span className="text-xs font-medium text-stone-500">
+              <span className="text-xs font-semibold text-[#C7BCB0] tabular-nums">
                 {totalVotes.toLocaleString()}{' '}
                 {totalVotes === 1 ? 'vote' : 'votes'}
               </span>
             </div>
 
-            <h2 className="mt-3 text-lg font-bold leading-snug text-stone-900">
+            <h3
+              style={{ fontFamily: 'var(--font-display)' }}
+              className="mt-4 text-xl font-bold leading-snug text-[#F7F1E8] sm:text-2xl"
+            >
               {poll.question}
-            </h2>
+            </h3>
 
             {pollError && (
               <div
                 role="alert"
-                className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+                className="mt-4 rounded-2xl border border-red-400/35 bg-red-950/55 px-4 py-3 text-sm text-red-200"
               >
                 {pollError}
               </div>
@@ -155,11 +177,11 @@ export function LivePollTab({
                       type="button"
                       disabled={Boolean(submittingOptionId)}
                       onClick={() => void handleVote(poll._id, option._id)}
-                      className="flex w-full items-center justify-between rounded-xl border-2 border-stone-200 bg-stone-50 px-4 py-3.5 text-left text-sm font-semibold text-stone-900 transition active:scale-[0.99] hover:border-amber-500 hover:bg-amber-50/60 disabled:opacity-60"
+                      className="group flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-4 py-3.5 text-left text-sm font-semibold text-[#F7F1E8] transition-all duration-200 hover:border-[#E3A93B]/70 hover:bg-[#E3A93B]/12 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] disabled:opacity-60"
                     >
                       <span>{option.label}</span>
-                      <span className="text-xs font-medium text-amber-700">
-                        {isSubmitting ? 'Voting...' : 'Tap to vote'}
+                      <span className="shrink-0 text-xs font-semibold text-[#E3A93B] transition-transform duration-200 group-hover:translate-x-0.5">
+                        {isSubmitting ? 'Voting…' : 'Vote →'}
                       </span>
                     </button>
                   );
@@ -168,29 +190,31 @@ export function LivePollTab({
                 return (
                   <div
                     key={option._id}
-                    className={`relative overflow-hidden rounded-xl border px-4 py-3.5 ${
+                    className={`relative min-h-[54px] overflow-hidden rounded-2xl border px-4 py-3.5 ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-50/40'
-                        : 'border-stone-200 bg-stone-50/60'
+                        ? 'border-[#E3A93B]/75 bg-[#E3A93B]/10'
+                        : 'border-[#F7F1E8]/12 bg-[#F7F1E8]/[0.03]'
                     }`}
                   >
                     <div
                       className={`absolute inset-y-0 left-0 transition-all duration-500 ease-out ${
-                        isSelected ? 'bg-amber-300/45' : 'bg-stone-200/70'
+                        isSelected
+                          ? 'bg-gradient-to-r from-[#E3A93B]/35 to-[#E3A93B]/20'
+                          : 'bg-[#F7F1E8]/10'
                       }`}
                       style={{ width: `${pct}%` }}
                       aria-hidden="true"
                     />
                     <div className="relative flex items-center justify-between gap-3">
-                      <span className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+                      <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#F7F1E8]">
                         {option.label}
                         {isSelected && (
-                          <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                          <span className="rounded-full bg-[#E3A93B] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#110E0D]">
                             Your vote
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-sm font-bold tabular-nums text-stone-900">
+                      <span className="shrink-0 text-sm font-extrabold tabular-nums text-[#F7F1E8]">
                         {pct}%
                       </span>
                     </div>
@@ -199,10 +223,10 @@ export function LivePollTab({
               })}
             </div>
 
-            <p className="mt-4 text-center text-xs text-stone-500">
+            <p className="mt-5 text-center text-xs text-[#8F847A]">
               {hasVoted
-                ? 'Vote recorded! Results update live as more viewers vote.'
-                : '1-tap anonymous voting—no login required.'}
+                ? 'Vote recorded — results update live as more viewers join in.'
+                : '1-tap anonymous voting · no login required.'}
             </p>
           </section>
         );

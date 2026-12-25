@@ -1,91 +1,183 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { HeroSection } from '../components/HeroSection';
 import { LivePollTab } from '../components/LivePollTab';
-import { LiveShowTab } from '../components/LiveShowTab';
-import { TopicsTab } from '../components/TopicsTab';
+import { OnboardingTour } from '../components/OnboardingTour';
+import { SplashScreen } from '../components/SplashScreen';
+import { ViewerHeader } from '../components/ViewerHeader';
 import { useLivePoll } from '../hooks/useLivePoll';
-
-type ViewerTab = 'poll' | 'live' | 'topics';
-
-const TABS: Array<{ id: ViewerTab; label: string }> = [
-  { id: 'poll', label: 'Live Polls' },
-  { id: 'live', label: 'Live Show' },
-  { id: 'topics', label: "Brown's Couch" },
-];
+import {
+  hasSeenSplashThisSession,
+  markSplashSeenThisSession,
+  markTourFinished,
+  shouldAutoShowTour,
+  type TourCompletionStatus,
+} from '../lib/onboardingStorage';
 
 export function ViewerPage() {
-  const [activeTab, setActiveTab] = useState<ViewerTab>('poll');
+  const location = useLocation();
   const { polls, loading, error, isLiveConnected, applyPollUpdate, reload } =
     useLivePoll();
 
+  const [showSplash, setShowSplash] = useState<boolean>(
+    () => !hasSeenSplashThisSession()
+  );
+  const [heroImageReady, setHeroImageReady] = useState(false);
+  const [heroScrolledPast, setHeroScrolledPast] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  const heroWrapperRef = useRef<HTMLDivElement | null>(null);
+  const pollsSectionRef = useRef<HTMLElement | null>(null);
+  const autoTourCheckedRef = useRef(false);
+
+  const handleSplashComplete = useCallback(() => {
+    markSplashSeenThisSession();
+    setShowSplash(false);
+  }, []);
+
+  const handleHeroImageReady = useCallback(() => {
+    setHeroImageReady(true);
+  }, []);
+
+  const scrollToPolls = useCallback(() => {
+    pollsSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }, []);
+
+  const handleOpenTour = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Brief delay when scrolled down so target rects measure after scroll settles.
+    const delay = window.scrollY > 40 ? 350 : 0;
+    window.setTimeout(() => {
+      setTourOpen(true);
+    }, delay);
+  }, []);
+
+  const handleCloseTour = useCallback((reason: TourCompletionStatus) => {
+    markTourFinished(reason);
+    setTourOpen(false);
+  }, []);
+
+  // Switch ViewerHeader from hero-overlay to sticky-solid once scrolled below the hero.
+  useEffect(() => {
+    const heroEl = heroWrapperRef.current;
+    if (!heroEl || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeroScrolledPast(!entry.isIntersecting);
+      },
+      { threshold: 0.12 }
+    );
+
+    observer.observe(heroEl);
+    return () => observer.disconnect();
+  }, []);
+
+  // Support deep-linking directly to /#live-polls from sub-pages.
+  useEffect(() => {
+    if (showSplash || location.hash !== '#live-polls') return;
+    const timer = window.setTimeout(() => {
+      pollsSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [location.hash, showSplash]);
+
+  // Auto-open the first-time visitor tour right after the hero buttons finish sliding out.
+  useEffect(() => {
+    if (showSplash || autoTourCheckedRef.current) return;
+    autoTourCheckedRef.current = true;
+
+    if (location.hash === '#live-polls' || !shouldAutoShowTour()) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setTourOpen(true);
+    }, 850);
+
+    return () => window.clearTimeout(timer);
+  }, [location.hash, showSplash]);
+
   return (
-    <div className="min-h-dvh bg-stone-50 pb-12">
-      {/* Header */}
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-4">
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-stone-900">
-              Joy Tribe
-            </h1>
-            <p className="text-xs font-medium text-stone-500">
-              The Morayo Show &amp; Brown&apos;s Couch
+    <div className="min-h-dvh bg-[#110E0D] text-[#F7F1E8]">
+      {/* Opening Connection-Aware Logo Splash */}
+      {showSplash && (
+        <SplashScreen
+          isReady={heroImageReady && !loading}
+          onComplete={handleSplashComplete}
+        />
+      )}
+
+      {/* Fixed Studio Bar appears smoothly once scrolled down to Live Polls */}
+      {heroScrolledPast && (
+        <ViewerHeader
+          activeSection="home"
+          variant="fixed-solid"
+          isLiveConnected={isLiveConnected}
+          activePollCount={polls.length}
+          onOpenTour={handleOpenTour}
+          onNavigatePolls={scrollToPolls}
+        />
+      )}
+
+      {/* Full-Viewport Depth Hero Stage */}
+      <div ref={heroWrapperRef} className="relative">
+        <ViewerHeader
+          activeSection="home"
+          variant="hero-overlay"
+          isLiveConnected={isLiveConnected}
+          activePollCount={polls.length}
+          onOpenTour={handleOpenTour}
+        />
+        <HeroSection
+          revealed={!showSplash}
+          activePollCount={polls.length}
+          onScrollToPolls={scrollToPolls}
+          onHeroImageReady={handleHeroImageReady}
+        />
+      </div>
+
+      {/* ============================================================
+          Live Polls Section (Smooth-Scroll Target Directly Below Hero)
+         ============================================================ */}
+      <main
+        id="live-polls"
+        ref={pollsSectionRef}
+        className="relative scroll-mt-16 overflow-hidden bg-[#110E0D] px-4 py-16 sm:px-6 sm:py-24"
+      >
+        {/* Warm top ambient studio glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72"
+          style={{
+            background:
+              'radial-gradient(ellipse 65% 55% at 50% 0%, rgba(227, 169, 59, 0.1) 0%, rgba(17, 14, 13, 0) 75%)',
+          }}
+        />
+
+        <div className="relative mx-auto max-w-xl">
+          <div className="mb-8 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
+              On Air Right Now
+            </p>
+            <h2
+              style={{ fontFamily: 'var(--font-display)' }}
+              className="mt-2 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+            >
+              Live Studio Polls
+            </h2>
+            <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#C7BCB0]">
+              Weigh in alongside the studio audience—results update live on set
+              as votes roll in.
             </p>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              isLiveConnected
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'bg-stone-100 text-stone-500'
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                isLiveConnected ? 'bg-emerald-500' : 'bg-stone-400'
-              }`}
-            />
-            {isLiveConnected ? 'Live' : 'Connecting'}
-          </span>
-        </div>
 
-        {/* 3-Tab Navigation */}
-        <nav
-          aria-label="Viewer sections"
-          className="mx-auto grid max-w-md grid-cols-3 gap-1 px-4 pb-3"
-        >
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const showPollCount = tab.id === 'poll' && polls.length > 0;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition ${
-                  isActive
-                    ? 'bg-stone-900 text-white shadow-xs'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200/70'
-                }`}
-              >
-                <span>{tab.label}</span>
-                {showPollCount && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
-                      isActive
-                        ? 'bg-amber-400 text-stone-950'
-                        : 'bg-amber-600 text-white'
-                    }`}
-                  >
-                    {polls.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto max-w-md px-4 pt-5">
-        {activeTab === 'poll' && (
           <LivePollTab
             polls={polls}
             loading={loading}
@@ -93,10 +185,77 @@ export function ViewerPage() {
             onPollUpdated={applyPollUpdate}
             onRetry={reload}
           />
-        )}
-        {activeTab === 'live' && <LiveShowTab />}
-        {activeTab === 'topics' && <TopicsTab />}
+
+          {/* Quick Jump Strip to Other Studio Interactions */}
+          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Link
+              to="/live-show"
+              className="group studio-glass flex items-center justify-between rounded-2xl px-5 py-4 transition hover:border-[#E04E36]/60 hover:bg-[#1B1614]/90"
+            >
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04E36]">
+                  Live Show
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-[#F7F1E8]">
+                  Send a question or shoutout
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="text-sm font-bold text-[#E04E36] transition-transform group-hover:translate-x-0.5"
+              >
+                →
+              </span>
+            </Link>
+
+            <Link
+              to="/browns-couch"
+              className="group studio-glass flex items-center justify-between rounded-2xl px-5 py-4 transition hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90"
+            >
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E3A93B]">
+                  Brown&apos;s Couch
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-[#F7F1E8]">
+                  Share a story or topic idea
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="text-sm font-bold text-[#E3A93B] transition-transform group-hover:translate-x-0.5"
+              >
+                →
+              </span>
+            </Link>
+          </div>
+        </div>
       </main>
+
+      {/* Subtle Show Broadcast Footer */}
+      <footer className="border-t border-[#F7F1E8]/10 bg-[#0D0A09] px-4 py-8 text-center text-xs text-[#8F847A]">
+        <div className="mx-auto max-w-4xl space-y-1.5">
+          <p className="font-semibold text-[#C7BCB0]">
+            The Morayo Show &amp; Brown&apos;s Couch · Joy Tribe
+          </p>
+          <p>
+            Mondays to Thursdays · 11:00 AM WAT · News Central TV · TVC
+            Entertainment · NTA Lagos
+          </p>
+          <p className="pt-1">
+            <a
+              href="https://themorayoshow.com"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[#E3A93B] transition hover:text-[#F0BC56]"
+            >
+              themorayoshow.com
+            </a>
+          </p>
+        </div>
+      </footer>
+
+      {/* First-Time Visitor Interactive Guide */}
+      {tourOpen && <OnboardingTour onClose={handleCloseTour} />}
     </div>
   );
 }

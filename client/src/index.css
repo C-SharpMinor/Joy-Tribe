@@ -1,9 +1,174 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+
+  --color-studio-bg: #110e0d;
+  --color-studio-elevated: #1b1614;
+  --color-ivory: #f7f1e8;
+  --color-warm-stone: #c7bcb0;
+  --color-warm-muted: #8f847a;
+  --color-gold: #e3a93b;
+  --color-gold-hover: #f0bc56;
+  --color-coral: #e04e36;
+  --color-coral-hover: #ee624a;
+  --color-rose: #c92466;
+  --color-rose-hover: #df377a;
+}
+
 @layer base {
   html {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-      sans-serif;
+    font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* ============================================================
+   Splash Screen & Studio Choreography Keyframes
+   ============================================================ */
+
+@keyframes splash-logo-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes splash-zoom-out {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(6.5);
+    opacity: 0;
+  }
+}
+
+@keyframes splash-backdrop-fade {
+  0% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-stage-reveal {
+  0% {
+    opacity: 0.45;
+    transform: scale(1.035);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes studio-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-splash-pop {
+  animation: splash-logo-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-splash-breathe {
+  animation: splash-breathe 1.65s ease-in-out infinite;
+}
+
+.animate-splash-zoom-out {
+  animation: splash-zoom-out 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-splash-backdrop-fade {
+  animation: splash-backdrop-fade 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-hero-reveal {
+  animation: hero-stage-reveal 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-studio-fade-up {
+  animation: studio-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle cinema film-grain overlay for studio surface depth */
+.studio-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+}
+
+/* Warm frosted glass surfaces */
+.studio-glass {
+  background: rgba(22, 17, 15, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(247, 241, 232, 0.13);
+}
+
+.studio-glass-strong {
+  background: rgba(17, 14, 13, 0.86);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(247, 241, 232, 0.14);
+}
+
+/* Vertical text utility for collapsed desktop accordion rail */
+.writing-vertical-rl {
+  writing-mode: vertical-rl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-splash-pop,
+  .animate-splash-breathe,
+  .animate-hero-reveal,
+  .animate-studio-fade-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .animate-splash-zoom-out {
+    animation: splash-backdrop-fade 320ms ease-out forwards !important;
   }
 }
