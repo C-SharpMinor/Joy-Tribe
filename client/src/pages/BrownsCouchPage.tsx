@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CrossFadeIcon } from '../components/CrossFadeIcon';
 import { RubberBandContainer } from '../components/RubberBandContainer';
 import { TopicsTab } from '../components/TopicsTab';
 import { ViewerHeader } from '../components/ViewerHeader';
-import { ViewerMobileNav } from '../components/ViewerMobileNav';
 import type { AsyncSubmissionType } from '../types/joyTribe';
 
 interface AccordionPanelConfig {
   id: AsyncSubmissionType;
   eyebrow: string;
   title: string;
-  collapsedSubtitle: string;
   imageSrc: string;
   imageAlt: string;
   imagePositionClass: string;
@@ -25,7 +22,6 @@ const ACCORDION_PANELS: AccordionPanelConfig[] = [
     id: 'browns_couch',
     eyebrow: '01 · Personal Stories',
     title: "Brown's Couch Story",
-    collapsedSubtitle: 'Share privately for the couch',
     imageSrc: '/images/browns-couch-bg.webp',
     imageAlt: "Morayo and guest in deep conversation on Brown's Couch",
     imagePositionClass: 'object-center',
@@ -37,7 +33,6 @@ const ACCORDION_PANELS: AccordionPanelConfig[] = [
     id: 'topic_idea',
     eyebrow: '02 · Episode Pitches',
     title: 'Show Topic Request',
-    collapsedSubtitle: 'Suggest an upcoming debate',
     imageSrc: '/images/topic-request-bg.webp',
     imageAlt: 'Morayo Afolabi-Brown on set of The Morayo Show',
     imagePositionClass: 'object-[50%_18%]',
@@ -49,7 +44,8 @@ const ACCORDION_PANELS: AccordionPanelConfig[] = [
 
 type MobileFormPhase = 'closed' | 'opening' | 'open' | 'closing';
 
-const MOBILE_SHRINK_MS = 260;
+// Deliberate ease-in shrink duration so viewers clearly watch the form retract into its button.
+const MOBILE_SHRINK_MS = 470;
 
 export function BrownsCouchPage() {
   const [searchParams] = useSearchParams();
@@ -63,6 +59,9 @@ export function BrownsCouchPage() {
   // Mobile inline button-originated form state (starts closed on the normal prompt view)
   const [mobileForm, setMobileForm] = useState<AsyncSubmissionType | null>(null);
   const [mobilePhase, setMobilePhase] = useState<MobileFormPhase>('closed');
+  // Tracked independently so minimizing Show Topic Request keeps its background visible!
+  const [mobileBackdrop, setMobileBackdrop] =
+    useState<AsyncSubmissionType>(initialPanel);
 
   const shrinkTimerRef = useRef<number | null>(null);
   const rafOneRef = useRef<number | null>(null);
@@ -89,6 +88,7 @@ export function BrownsCouchPage() {
   }, []);
 
   const expandMobileForm = (target: AsyncSubmissionType) => {
+    setMobileBackdrop(target);
     setMobileForm(target);
     setMobilePhase('opening');
     // Double RAF guarantees the browser commits the collapsed origin frame before expanding.
@@ -108,7 +108,7 @@ export function BrownsCouchPage() {
       return;
     }
 
-    // Case 2: Clicking the already-open button -> shrink back into button and show idle prompt.
+    // Case 2: Clicking the already-open button -> ease back smoothly into button, keeping current backdrop.
     if (mobileForm === target && mobilePhase !== 'closing') {
       setMobilePhase('closing');
       shrinkTimerRef.current = window.setTimeout(() => {
@@ -120,7 +120,7 @@ export function BrownsCouchPage() {
     }
 
     // Case 3: Clicking the OTHER button while one form is open ->
-    // First shrink the open form back to its origin button, THEN expand the new form.
+    // First ease the open form back into its origin button, THEN expand the new form.
     setMobilePhase('closing');
     shrinkTimerRef.current = window.setTimeout(() => {
       shrinkTimerRef.current = null;
@@ -129,17 +129,17 @@ export function BrownsCouchPage() {
   };
 
   const isMobileExpanded = mobilePhase === 'open';
-  const showTopicBackdropMobile = mobileForm === 'topic_idea' && mobilePhase !== 'closed';
+  const showTopicBackdropMobile = mobileBackdrop === 'topic_idea';
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#110E0D] text-[#F7F1E8]">
-      {/* Desktop Sticky Studio Header (hidden on mobile in favor of Liquid Glass bottom dock) */}
+      {/* Desktop Sticky Studio Header (hidden on mobile; persistent Liquid Glass bottom dock lives in ViewerLayout) */}
       <ViewerHeader activeSection="browns-couch" variant="sticky-solid" />
 
       {/* ============================================================
           MOBILE VIEW (< md): No Image Accordion.
-          Lightly darkened clearly visible background photos + top side-by-side
-          buttons + idle page statement + sequential inline shrink/expand form.
+          Lightly darkened clearly visible fixed background photos + top text-only
+          side-by-side buttons + idle statement + smooth sequential inline shrink/expand form.
          ============================================================ */}
       <div
         aria-hidden="true"
@@ -159,7 +159,6 @@ export function BrownsCouchPage() {
             showTopicBackdropMobile ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        {/* Light darkening veil so the imagery remains very clearly visible */}
         <div
           className="absolute inset-0"
           style={{
@@ -172,62 +171,20 @@ export function BrownsCouchPage() {
 
       <RubberBandContainer className="relative z-10 flex flex-1 flex-col md:hidden">
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-6 pb-28">
-          {/* Top Side-by-Side Trigger Buttons */}
+          {/* Top Side-by-Side Text-Only Trigger Buttons */}
           <div className="grid grid-cols-2 gap-3">
             <button
               id="mobile-couch-button"
               type="button"
               aria-expanded={mobileForm === 'browns_couch' && isMobileExpanded}
               onClick={() => handleMobileToggle('browns_couch')}
-              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-center text-xs font-extrabold tracking-wide transition-colors duration-250 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] ${
+              className={`flex min-h-[52px] items-center justify-center rounded-2xl border px-3 py-3 text-center text-xs font-extrabold tracking-wide transition-colors duration-250 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] ${
                 mobileForm === 'browns_couch' && mobilePhase !== 'closing'
                   ? 'border-[#E3A93B] bg-[#E3A93B] text-[#110E0D]'
                   : 'border-[#F7F1E8]/28 bg-[#110E0D]/52 text-[#F7F1E8] backdrop-blur-md hover:border-[#E3A93B]/65'
               }`}
             >
-              <span>Brown&apos;s Couch</span>
-              <CrossFadeIcon
-                activeKey={
-                  mobileForm === 'browns_couch' && mobilePhase !== 'closing'
-                    ? 'open'
-                    : 'closed'
-                }
-                items={[
-                  {
-                    key: 'closed',
-                    icon: (
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                      >
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    key: 'open',
-                    icon: (
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                      >
-                        <path d="M5 12h14" />
-                      </svg>
-                    ),
-                  },
-                ]}
-                className="h-3.5 w-3.5 shrink-0"
-              />
+              Brown&apos;s Couch
             </button>
 
             <button
@@ -235,55 +192,13 @@ export function BrownsCouchPage() {
               type="button"
               aria-expanded={mobileForm === 'topic_idea' && isMobileExpanded}
               onClick={() => handleMobileToggle('topic_idea')}
-              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-center text-xs font-extrabold tracking-wide transition-colors duration-250 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C92466] ${
+              className={`flex min-h-[52px] items-center justify-center rounded-2xl border px-3 py-3 text-center text-xs font-extrabold tracking-wide transition-colors duration-250 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C92466] ${
                 mobileForm === 'topic_idea' && mobilePhase !== 'closing'
                   ? 'border-[#C92466] bg-[#C92466] text-[#FFF8FA]'
                   : 'border-[#F7F1E8]/28 bg-[#110E0D]/52 text-[#F7F1E8] backdrop-blur-md hover:border-[#C92466]/70'
               }`}
             >
-              <span>Show Topic Request</span>
-              <CrossFadeIcon
-                activeKey={
-                  mobileForm === 'topic_idea' && mobilePhase !== 'closing'
-                    ? 'open'
-                    : 'closed'
-                }
-                items={[
-                  {
-                    key: 'closed',
-                    icon: (
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                      >
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    key: 'open',
-                    icon: (
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                      >
-                        <path d="M5 12h14" />
-                      </svg>
-                    ),
-                  },
-                ]}
-                className="h-3.5 w-3.5 shrink-0"
-              />
+              Show Topic Request
             </button>
           </div>
 
@@ -302,25 +217,25 @@ export function BrownsCouchPage() {
             </div>
           )}
 
-          {/* Inline Growing/Shrinking Form Emerging From Clicked Button */}
+          {/* Inline Growing/Shrinking Form (360ms crisp grow; 460ms smooth ease-in shrink) */}
           {mobileForm !== null && (
             <div
-              className={`mt-4 grid transition-[grid-template-rows] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`mt-4 grid transition-[grid-template-rows] ${
                 isMobileExpanded
-                  ? 'grid-rows-[1fr] duration-[360ms]'
-                  : 'grid-rows-[0fr] duration-[260ms]'
+                  ? 'grid-rows-[1fr] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                  : 'grid-rows-[0fr] duration-[460ms] ease-[cubic-bezier(0.45,0,0.85,0.4)]'
               }`}
             >
               <div className="overflow-hidden">
                 <div
-                  className={`transition-[transform,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`transition-[transform,opacity] ${
                     mobileForm === 'browns_couch'
                       ? 'origin-top-left'
                       : 'origin-top-right'
                   } ${
                     isMobileExpanded
-                      ? 'scale-100 opacity-100 duration-[360ms]'
-                      : 'scale-[0.22] opacity-0 duration-[250ms]'
+                      ? 'scale-100 opacity-100 duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                      : 'scale-[0.18] opacity-0 duration-[460ms] ease-[cubic-bezier(0.45,0,0.85,0.4)]'
                   }`}
                 >
                   <TopicsTab
@@ -341,7 +256,7 @@ export function BrownsCouchPage() {
          ============================================================ */}
       <RubberBandContainer className="hidden flex-1 md:flex md:flex-col">
         <h1 className="sr-only">
-          Brown&apos;s Couch Stories and Show Topic Requests
+          Request A Topic — Brown&apos;s Couch Stories and Show Topic Requests
         </h1>
 
         <main
@@ -373,8 +288,8 @@ export function BrownsCouchPage() {
                     panel.imagePositionClass
                   } ${
                     isActive
-                      ? 'scale-100 brightness-[0.68]'
-                      : 'scale-110 brightness-[0.38]'
+                      ? 'scale-100 brightness-[0.72]'
+                      : 'scale-110 brightness-[0.42]'
                   }`}
                 />
 
@@ -384,7 +299,7 @@ export function BrownsCouchPage() {
                   className="pointer-events-none absolute inset-0 transition-opacity duration-500"
                   style={{
                     background: isActive
-                      ? 'linear-gradient(180deg, rgba(17,14,13,0.45) 0%, rgba(17,14,13,0.72) 48%, rgba(17,14,13,0.92) 100%)'
+                      ? 'linear-gradient(180deg, rgba(17,14,13,0.42) 0%, rgba(17,14,13,0.68) 48%, rgba(17,14,13,0.9) 100%)'
                       : 'linear-gradient(180deg, rgba(17,14,13,0.45) 0%, rgba(17,14,13,0.72) 100%)',
                   }}
                 />
@@ -393,7 +308,7 @@ export function BrownsCouchPage() {
                   className="studio-grain pointer-events-none absolute inset-0"
                 />
 
-                {/* COLLAPSED STATE: Vertical Editorial Side Rail */}
+                {/* COLLAPSED STATE: Vertical Editorial Side Rail (Text-Only, Zero Arrows) */}
                 {!isActive && (
                   <button
                     id={`accordion-trigger-${panel.id}`}
@@ -422,11 +337,8 @@ export function BrownsCouchPage() {
                       </span>
                     </div>
 
-                    <span
-                      aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#F7F1E8]/25 bg-[#110E0D]/60 text-sm font-bold text-[#F7F1E8] backdrop-blur-md transition-transform duration-300 group-hover:scale-110 group-hover:border-[#E3A93B]"
-                    >
-                      {isFirst ? '→' : '←'}
+                    <span className="rounded-full border border-[#F7F1E8]/25 bg-[#110E0D]/60 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F7F1E8] backdrop-blur-md transition group-hover:border-[#E3A93B]">
+                      Open
                     </span>
                   </button>
                 )}
@@ -450,15 +362,12 @@ export function BrownsCouchPage() {
                               : 'browns_couch'
                           )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#F7F1E8]/18 bg-[#110E0D]/65 px-3.5 py-1.5 text-xs font-semibold text-[#F7F1E8] backdrop-blur-md transition hover:border-[#E3A93B]/60 hover:text-[#E3A93B]"
+                        className="inline-flex items-center rounded-full border border-[#F7F1E8]/18 bg-[#110E0D]/65 px-3.5 py-1.5 text-xs font-semibold text-[#F7F1E8] backdrop-blur-md transition hover:border-[#E3A93B]/60 hover:text-[#E3A93B]"
                       >
-                        <span>
-                          Switch to{' '}
-                          {panel.id === 'browns_couch'
-                            ? 'Topic Request'
-                            : "Brown's Couch"}
-                        </span>
-                        <span aria-hidden="true">⇄</span>
+                        Switch to{' '}
+                        {panel.id === 'browns_couch'
+                          ? 'Topic Request'
+                          : "Brown's Couch"}
                       </button>
                     </div>
 
@@ -484,9 +393,6 @@ export function BrownsCouchPage() {
           })}
         </main>
       </RubberBandContainer>
-
-      {/* Apple Liquid Glass Mobile Bottom Menu */}
-      <ViewerMobileNav activeSection="browns-couch" />
     </div>
   );
 }

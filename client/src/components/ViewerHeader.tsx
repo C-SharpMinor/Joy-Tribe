@@ -4,9 +4,8 @@ type ViewerSection = 'home' | 'live-show' | 'browns-couch';
 
 interface ViewerHeaderProps {
   activeSection: ViewerSection;
-  /** 'hero-overlay' floats transparently over Hero; 'sticky-solid' anchors on sub-pages; 'fixed-solid' slides in over scrolled home without layout shift. */
+  /** 'hero-overlay' floats transparently over Hero; 'sticky-solid' anchors on desktop sub-pages; 'fixed-solid' slides in over scrolled desktop home. */
   variant?: 'hero-overlay' | 'sticky-solid' | 'fixed-solid';
-  isLiveConnected?: boolean;
   activePollCount?: number;
   onOpenTour?: () => void;
   onNavigatePolls?: () => void;
@@ -15,7 +14,6 @@ interface ViewerHeaderProps {
 export function ViewerHeader({
   activeSection,
   variant = 'sticky-solid',
-  isLiveConnected,
   activePollCount = 0,
   onOpenTour,
   onNavigatePolls,
@@ -51,19 +49,19 @@ export function ViewerHeader({
           </span>
         </Link>
 
-        {/* Compact Navigation Links (shown on sub-pages or sticky bar) */}
+        {/* Desktop Navigation Links (shown on sub-pages or scrolled fixed bar) */}
         {!isOverlay && (
           <nav
             aria-label="Viewer navigation"
-            className="flex items-center gap-0.5 sm:gap-1.5"
+            className="flex items-center gap-1.5"
           >
             {activeSection === 'home' && onNavigatePolls ? (
               <button
                 type="button"
                 onClick={onNavigatePolls}
-                className="inline-flex items-center gap-1 rounded-full bg-[#E3A93B]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#E3A93B] transition hover:bg-[#E3A93B]/25 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#E3A93B]/15 px-3.5 py-1.5 text-xs font-semibold text-[#E3A93B] transition hover:bg-[#E3A93B]/25"
               >
-                <span>Polls</span>
+                <span>Live Polls</span>
                 {activePollCount > 0 && (
                   <span className="rounded-full bg-[#E3A93B] px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-[#110E0D] tabular-nums">
                     {activePollCount}
@@ -73,17 +71,16 @@ export function ViewerHeader({
             ) : (
               <Link
                 to="/#live-polls"
-                className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-[#C7BCB0] transition hover:bg-[#F7F1E8]/8 hover:text-[#F7F1E8] sm:px-3.5 sm:text-xs"
+                className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:bg-[#F7F1E8]/8 hover:text-[#F7F1E8]"
               >
-                <span className="sm:hidden">Polls</span>
-                <span className="hidden sm:inline">Live Polls</span>
+                Live Polls
               </Link>
             )}
 
             <Link
               to="/live-show"
               aria-current={activeSection === 'live-show' ? 'page' : undefined}
-              className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 activeSection === 'live-show'
                   ? 'bg-[#E04E36]/20 text-[#F7F1E8] ring-1 ring-[#E04E36]/50'
                   : 'text-[#C7BCB0] hover:bg-[#F7F1E8]/8 hover:text-[#F7F1E8]'
@@ -97,41 +94,19 @@ export function ViewerHeader({
               aria-current={
                 activeSection === 'browns-couch' ? 'page' : undefined
               }
-              className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 activeSection === 'browns-couch'
                   ? 'bg-[#E3A93B]/20 text-[#F7F1E8] ring-1 ring-[#E3A93B]/50'
                   : 'text-[#C7BCB0] hover:bg-[#F7F1E8]/8 hover:text-[#F7F1E8]'
               }`}
             >
-              Brown&apos;s Couch
+              Request A Topic
             </Link>
           </nav>
         )}
 
-        {/* Right Utility Controls: Studio Status & Tour Replay */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {typeof isLiveConnected === 'boolean' && (
-            <span
-              title={isLiveConnected ? 'Connected to studio live' : 'Connecting to studio'}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold tracking-wide sm:px-2.5 ${
-                isLiveConnected
-                  ? 'border-emerald-500/30 bg-emerald-950/60 text-emerald-300'
-                  : 'border-[#F7F1E8]/12 bg-[#1B1614]/80 text-[#C7BCB0]'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isLiveConnected
-                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
-                    : 'bg-[#8F847A]'
-                }`}
-              />
-              <span className={isOverlay ? 'inline' : 'hidden sm:inline'}>
-                {isLiveConnected ? 'Studio Live' : 'Connecting'}
-              </span>
-            </span>
-          )}
-
+        {/* Right Utility Control: Guide Replay */}
+        <div className="flex shrink-0 items-center gap-2">
           {onOpenTour && (
             <button
               id="replay-guide-button"

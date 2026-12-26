@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { HeroSection } from '../components/HeroSection';
 import { LivePollTab } from '../components/LivePollTab';
 import { OnboardingTour } from '../components/OnboardingTour';
 import { RubberBandContainer } from '../components/RubberBandContainer';
 import { SplashScreen } from '../components/SplashScreen';
 import { ViewerHeader } from '../components/ViewerHeader';
-import { ViewerMobileNav } from '../components/ViewerMobileNav';
+import { useViewerShell } from '../context/viewerShellContext';
 import { useLivePoll } from '../hooks/useLivePoll';
+import { fetchLiveStatus } from '../lib/api';
 import {
   hasSeenSplashThisSession,
   markSplashSeenThisSession,
@@ -16,10 +17,13 @@ import {
   type TourCompletionStatus,
 } from '../lib/onboardingStorage';
 
+const YOUTUBE_STATUS_POLL_MS = 90_000;
+
 export function ViewerPage() {
   const location = useLocation();
-  const { polls, loading, error, isLiveConnected, applyPollUpdate, reload } =
-    useLivePoll();
+  const { setHideMobileDock, setActivePollCount, registerHomePollsHandler } =
+    useViewerShell();
+  const { polls, loading, error, applyPollUpdate, reload } = useLivePoll();
 
   const [showSplash, setShowSplash] = useState<boolean>(
     () => !hasSeenSplashThisSession()
@@ -27,6 +31,7 @@ export function ViewerPage() {
   const [heroImageReady, setHeroImageReady] = useState(false);
   const [heroScrolledPast, setHeroScrolledPast] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [isYoutubeLive, setIsYoutubeLive] = useState(false);
 
   const heroWrapperRef = useRef<HTMLDivElement | null>(null);
   const pollsSectionRef = useRef<HTMLElement | null>(null);
@@ -55,6 +60,47 @@ export function ViewerPage() {
       scrollToPolls();
     }
   }, [heroScrolledPast, scrollToPolls]);
+
+  // Keep persistent ViewerLayout mobile bottom dock synced with splash state, poll badge, and tap handler.
+  useEffect(() => {
+    setHideMobileDock(showSplash);
+    return () => setHideMobileDock(false);
+  }, [setHideMobileDock, showSplash]);
+
+  useEffect(() => {
+    setActivePollCount(polls.length);
+  }, [polls.length, setActivePollCount]);
+
+  useEffect(() => {
+    registerHomePollsHandler(handleMobilePollsTap);
+    return () => registerHomePollsHandler(null);
+  }, [handleMobilePollsTap, registerHomePollsHandler]);
+
+  // Check whether Morayo is currently live on YouTube (cached server-side).
+  useEffect(() => {
+    let active = true;
+
+    const refreshLiveStatus = () => {
+      void fetchLiveStatus()
+        .then((status) => {
+          if (active) setIsYoutubeLive(status.isLive);
+        })
+        .catch(() => {
+          if (active) setIsYoutubeLive(false);
+        });
+    };
+
+    refreshLiveStatus();
+    const interval = window.setInterval(
+      refreshLiveStatus,
+      YOUTUBE_STATUS_POLL_MS
+    );
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   const handleOpenTour = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -127,7 +173,6 @@ export function ViewerPage() {
         <ViewerHeader
           activeSection="home"
           variant="fixed-solid"
-          isLiveConnected={isLiveConnected}
           activePollCount={polls.length}
           onOpenTour={handleOpenTour}
           onNavigatePolls={scrollToPolls}
@@ -141,7 +186,6 @@ export function ViewerPage() {
           <ViewerHeader
             activeSection="home"
             variant="hero-overlay"
-            isLiveConnected={isLiveConnected}
             activePollCount={polls.length}
             onOpenTour={handleOpenTour}
           />
@@ -170,8 +214,12 @@ export function ViewerPage() {
 
           <div className="relative mx-auto max-w-xl">
             <div className="mb-8 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
-                On Air Right Now
+              <p
+                className={`text-[11px] font-bold uppercase tracking-[0.22em] ${
+                  isYoutubeLive ? 'text-[#E3A93B]' : 'text-[#C7BCB0]'
+                }`}
+              >
+                {isYoutubeLive ? 'ON AIR RIGHT NOW' : "WE'RE NOT LIVE RIGHT NOW"}
               </p>
               <h2
                 style={{ fontFamily: 'var(--font-display)' }}
@@ -180,8 +228,8 @@ export function ViewerPage() {
                 Live Studio Polls
               </h2>
               <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#C7BCB0]">
-                Weigh in alongside the studio audience—results update live on
-                set as votes roll in.
+                What&apos;s your opinion on these? We see the results in real
+                time
               </p>
             </div>
 
@@ -192,57 +240,14 @@ export function ViewerPage() {
               onPollUpdated={applyPollUpdate}
               onRetry={reload}
             />
-
-            {/* Quick Jump Strip to Other Studio Interactions */}
-            <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Link
-                to="/live-show"
-                className="group studio-glass flex items-center justify-between rounded-2xl px-5 py-4 transition hover:border-[#E04E36]/60 hover:bg-[#1B1614]/90"
-              >
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04E36]">
-                    Live Show
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#F7F1E8]">
-                    Send a question or shoutout
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="text-sm font-bold text-[#E04E36] transition-transform group-hover:translate-x-0.5"
-                >
-                  →
-                </span>
-              </Link>
-
-              <Link
-                to="/browns-couch"
-                className="group studio-glass flex items-center justify-between rounded-2xl px-5 py-4 transition hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90"
-              >
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E3A93B]">
-                    Brown&apos;s Couch
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#F7F1E8]">
-                    Share a story or topic idea
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="text-sm font-bold text-[#E3A93B] transition-transform group-hover:translate-x-0.5"
-                >
-                  →
-                </span>
-              </Link>
-            </div>
           </div>
         </main>
 
-        {/* Subtle Show Broadcast Footer (extra bottom clearance on mobile for Liquid Glass dock) */}
+        {/* Subtle Show Broadcast Footer */}
         <footer className="border-t border-[#F7F1E8]/10 bg-[#0D0A09] px-4 pt-8 pb-28 text-center text-xs text-[#8F847A] md:pb-8">
           <div className="mx-auto max-w-4xl space-y-1.5">
             <p className="font-semibold text-[#C7BCB0]">
-              The Morayo Show &amp; Brown&apos;s Couch · Joy Tribe
+              The Morayo Show · Joy Tribe
             </p>
             <p>
               Mondays to Thursdays · 11:00 AM WAT · News Central TV · TVC
@@ -261,15 +266,6 @@ export function ViewerPage() {
           </div>
         </footer>
       </RubberBandContainer>
-
-      {/* Apple Liquid Glass Mobile Bottom Menu */}
-      {!showSplash && (
-        <ViewerMobileNav
-          activeSection="home"
-          activePollCount={polls.length}
-          onSelectPollsOnHome={handleMobilePollsTap}
-        />
-      )}
 
       {/* First-Time Visitor Interactive Guide */}
       {tourOpen && <OnboardingTour onClose={handleCloseTour} />}

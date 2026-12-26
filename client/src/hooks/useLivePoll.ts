@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { API_BASE, fetchActivePolls } from '../lib/api';
+import { API_BASE, fetchActivePolls, isNetworkError } from '../lib/api';
 import type { Poll } from '../types/joyTribe';
+
+const POLLS_NETWORK_ERROR =
+  "We couldn't connect to the studio right now. Check your internet connection";
 
 interface UseLivePollResult {
   polls: Poll[];
@@ -19,6 +22,13 @@ function upsertPoll(list: Poll[], incoming: Poll): Poll[] {
   return [incoming, ...list];
 }
 
+function formatLoadError(err: unknown): string {
+  if (isNetworkError(err)) {
+    return POLLS_NETWORK_ERROR;
+  }
+  return err instanceof Error ? err.message : POLLS_NETWORK_ERROR;
+}
+
 export function useLivePoll(): UseLivePollResult {
   const [polls, setPolls] = useState<Poll[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,9 +42,7 @@ export function useLivePoll(): UseLivePollResult {
       setPolls(activePolls);
       setError(null);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to load live polls.'
-      );
+      setError(formatLoadError(err));
     } finally {
       setLoading(false);
     }
@@ -51,9 +59,7 @@ export function useLivePoll(): UseLivePollResult {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(
-          err instanceof Error ? err.message : 'Unable to load live polls.'
-        );
+        setError(formatLoadError(err));
       })
       .finally(() => {
         if (active) setLoading(false);

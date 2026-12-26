@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createSubmission } from '../lib/api';
+import { createSubmission, isNetworkError } from '../lib/api';
 import {
   TOPIC_CATEGORIES,
   type AsyncSubmissionType,
@@ -9,6 +9,8 @@ import { CrossFadeIcon } from './CrossFadeIcon';
 
 const MAX_LENGTH = 500;
 const SUCCESS_RESET_MS = 2800;
+const FORM_NETWORK_ERROR =
+  "That didn't go through. Check your internet connection and retry";
 
 interface TopicsTabProps {
   /** When provided (e.g., from BrownsCouchPage), controls the active submission type and hides the redundant internal toggle. */
@@ -41,6 +43,7 @@ export function TopicsTab({
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRetryableError, setIsRetryableError] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [pulseCount, setPulseCount] = useState(0);
 
@@ -75,9 +78,9 @@ export function TopicsTab({
     }));
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitEntry = async () => {
     setError(null);
+    setIsRetryableError(false);
     clearSuccess();
 
     const trimmed = content.trim();
@@ -110,12 +113,23 @@ export function TopicsTab({
         setSuccessMessage(null);
       }, SUCCESS_RESET_MS);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to submit. Please try again.'
-      );
+      if (isNetworkError(err)) {
+        setError(FORM_NETWORK_ERROR);
+        setIsRetryableError(true);
+      } else {
+        setError(
+          err instanceof Error ? err.message : FORM_NETWORK_ERROR
+        );
+        setIsRetryableError(false);
+      }
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submitEntry();
   };
 
   const focusClasses = isRose
@@ -132,7 +146,7 @@ export function TopicsTab({
       : 'Submit Topic Request';
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className={containerClasses}>
+    <form onSubmit={handleSubmit} className={containerClasses}>
       <p
         className={`text-[11px] font-bold uppercase tracking-[0.2em] ${
           isRose ? 'text-[#F07AA7]' : 'text-[#E3A93B]'
@@ -335,9 +349,19 @@ export function TopicsTab({
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-2xl border border-red-400/35 bg-red-950/65 px-4 py-3 text-sm text-red-200"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/65 px-4 py-3 text-sm text-red-200"
         >
-          {error}
+          <span className="leading-snug">{error}</span>
+          {isRetryableError && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitEntry()}
+              className="shrink-0 rounded-xl bg-[#E3A93B] px-3.5 py-1.5 text-xs font-bold text-[#110E0D] transition hover:bg-[#F0BC56] disabled:opacity-60"
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 
@@ -346,7 +370,7 @@ export function TopicsTab({
         {successMessage ?? ''}
       </span>
 
-      {/* In-Button Submission Confirmation + Green Outward Pulse (Zero Static Glow) */}
+      {/* In-Button Submission Confirmation + Green Outward Pulse (Text-Only When Idle, Zero Arrows) */}
       <div className="relative mt-6">
         {isConfirmed && (
           <>
@@ -366,7 +390,7 @@ export function TopicsTab({
         <button
           type="submit"
           disabled={submitting}
-          className={`relative flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-center text-sm font-bold leading-snug tracking-wide transition-colors duration-300 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8] disabled:opacity-60 ${
+          className={`relative flex min-h-[50px] w-full items-center justify-center rounded-2xl px-5 py-3.5 text-center text-sm font-bold leading-snug tracking-wide transition-colors duration-300 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8] disabled:opacity-60 ${
             isConfirmed
               ? 'animate-submit-confirm-pop bg-[#16A34A] text-white'
               : isRose
@@ -374,47 +398,37 @@ export function TopicsTab({
                 : 'bg-[#E3A93B] text-[#110E0D] hover:bg-[#F0BC56]'
           }`}
         >
-          <CrossFadeIcon
-            activeKey={isConfirmed ? 'success' : 'idle'}
-            items={[
-              {
-                key: 'idle',
-                icon: (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12h14" />
-                    <path d="m13 6 6 6-6 6" />
-                  </svg>
-                ),
-              },
-              {
-                key: 'success',
-                icon: (
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 13l4 4L19 7" />
-                  </svg>
-                ),
-              },
-            ]}
-            className="h-4 w-4 shrink-0"
-          />
+          <span
+            aria-hidden="true"
+            className={`inline-flex shrink-0 overflow-hidden transition-[width,margin] duration-300 ease-out ${
+              isConfirmed ? 'mr-2 w-4' : 'mr-0 w-0'
+            }`}
+          >
+            <CrossFadeIcon
+              activeKey={isConfirmed ? 'success' : 'idle'}
+              items={[
+                { key: 'idle', icon: null },
+                {
+                  key: 'success',
+                  icon: (
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                  ),
+                },
+              ]}
+              className="h-4 w-4 shrink-0"
+            />
+          </span>
           <span>
             {submitting
               ? 'Submitting…'
