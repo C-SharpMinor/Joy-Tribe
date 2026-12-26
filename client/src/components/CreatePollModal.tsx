@@ -161,7 +161,7 @@ export function CreatePollModal({
               <button
                 type="button"
                 onClick={onGoToNotLive}
-                className="min-h-[44px] rounded-xl bg-[#E3A93B] px-5 py-2.5 text-xs font-extrabold text-[#110E0D] shadow-[0_10px_24px_rgba(227,169,59,0.28)] transition hover:bg-[#F0BC56]"
+                className="min-h-[44px] rounded-xl bg-[#E3A93B] px-5 py-2.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56]"
               >
                 Go to Not Live →
               </button>
@@ -286,7 +286,7 @@ export function CreatePollModal({
                 <button
                   type="submit"
                   disabled={creating}
-                  className="min-h-[44px] rounded-xl bg-[#E3A93B] px-5 py-2.5 text-xs font-extrabold text-[#110E0D] shadow-[0_10px_24px_rgba(227,169,59,0.28)] transition hover:bg-[#F0BC56] active:scale-[0.99] disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl bg-[#E3A93B] px-5 py-2.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56] active:scale-[0.99] disabled:opacity-60"
                 >
                   {creating ? 'Creating Poll…' : 'Create Poll'}
                 </button>

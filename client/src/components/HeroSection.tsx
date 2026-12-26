@@ -148,7 +148,7 @@ export function HeroSection({
                 id="tour-nav-polls"
                 type="button"
                 onClick={onScrollToPolls}
-                className="group studio-glass relative flex min-h-[64px] w-full max-w-[390px] items-center justify-between gap-2.5 rounded-2xl py-3.5 pr-4 pl-[68px] text-left shadow-[0_18px_42px_rgba(0,0,0,0.45)] transition-all duration-300 hover:translate-x-2 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[72px] sm:gap-3 sm:pl-[96px] sm:pr-5 md:w-[330px] md:pl-[92px] lg:w-[370px] lg:pl-[106px]"
+                className="group studio-glass relative flex min-h-[64px] w-full max-w-[390px] items-center justify-between gap-2.5 rounded-2xl py-3.5 pr-4 pl-[68px] text-left transition-all duration-300 hover:translate-x-2 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[72px] sm:gap-3 sm:pl-[96px] sm:pr-5 md:w-[330px] md:pl-[92px] lg:w-[370px] lg:pl-[106px]"
               >
                 <span
                   aria-hidden="true"
@@ -189,7 +189,7 @@ export function HeroSection({
               <Link
                 id="tour-nav-live"
                 to="/live-show"
-                className="group studio-glass relative flex min-h-[64px] w-full max-w-[350px] items-center justify-between gap-2.5 rounded-2xl py-3.5 pr-4 pl-[58px] text-left shadow-[0_18px_42px_rgba(0,0,0,0.45)] transition-all duration-300 hover:translate-x-2 hover:border-[#E04E36]/65 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E36] sm:min-h-[72px] sm:gap-3 sm:pl-6 sm:pr-5 md:w-[310px] lg:w-[345px]"
+                className="group studio-glass relative flex min-h-[64px] w-full max-w-[350px] items-center justify-between gap-2.5 rounded-2xl py-3.5 pr-4 pl-[58px] text-left transition-all duration-300 hover:translate-x-2 hover:border-[#E04E36]/65 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E36] sm:min-h-[72px] sm:gap-3 sm:pl-6 sm:pr-5 md:w-[310px] lg:w-[345px]"
               >
                 <span
                   aria-hidden="true"
@@ -223,7 +223,7 @@ export function HeroSection({
               <Link
                 id="tour-nav-couch"
                 to="/browns-couch"
-                className="group studio-glass relative flex min-h-[64px] w-full max-w-[350px] items-center justify-between gap-2.5 rounded-2xl py-3.5 pr-4 pl-[46px] text-left shadow-[0_18px_42px_rgba(0,0,0,0.45)] transition-all duration-300 hover:translate-x-2 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[72px] sm:gap-3 sm:pl-6 sm:pr-5 md:w-[310px] lg:w-[350px]"
+                className="group studio-glass relative flex min-h-[64px] w-full max-w-[350px] items-center justify-between gap-2.5 rounded-2xl py-3.5 pr-4 pl-[46px] text-left transition-all duration-300 hover:translate-x-2 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[72px] sm:gap-3 sm:pl-6 sm:pr-5 md:w-[310px] lg:w-[350px]"
               >
                 <span
                   aria-hidden="true"

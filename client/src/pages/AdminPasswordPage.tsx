@@ -165,7 +165,7 @@ export function AdminPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[48px] w-full rounded-2xl bg-[#E3A93B] px-5 py-3.5 text-sm font-extrabold tracking-wide text-[#110E0D] shadow-[0_12px_30px_rgba(227,169,59,0.28)] transition hover:bg-[#F0BC56] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8] disabled:opacity-60"
+              className="min-h-[48px] w-full rounded-2xl bg-[#E3A93B] px-5 py-3.5 text-sm font-extrabold tracking-wide text-[#110E0D] transition hover:bg-[#F0BC56] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8] disabled:opacity-60"
             >
               {submitting ? 'Updating Password…' : 'Save New Password'}
             </button>

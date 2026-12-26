@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createSubmission } from '../lib/api';
 import type { LiveSubmissionType } from '../types/joyTribe';
+import { CrossFadeIcon } from './CrossFadeIcon';
 
 const MAX_LENGTH = 280;
+const SUCCESS_RESET_MS = 2800;
 
 const LIVE_TYPE_OPTIONS: Array<{
   value: LiveSubmissionType;
@@ -35,15 +37,35 @@ export function LiveShowTab() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [pulseCount, setPulseCount] = useState(0);
+
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearSuccess = () => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+    setSuccessMessage(null);
+  };
 
   const selectedOption =
     LIVE_TYPE_OPTIONS.find((opt) => opt.value === type) ?? LIVE_TYPE_OPTIONS[0];
   const remaining = MAX_LENGTH - content.length;
+  const isConfirmed = Boolean(successMessage);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setSuccessMessage(null);
+    clearSuccess();
 
     const trimmed = content.trim();
     if (!trimmed) {
@@ -62,7 +84,13 @@ export function LiveShowTab() {
       });
 
       setContent('');
+      setPulseCount((c) => c + 1);
       setSuccessMessage('Sent to the studio! Watch out for it on air.');
+
+      resetTimerRef.current = window.setTimeout(() => {
+        resetTimerRef.current = null;
+        setSuccessMessage(null);
+      }, SUCCESS_RESET_MS);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to send your message.'
@@ -90,7 +118,7 @@ export function LiveShowTab() {
         Your message goes straight to the producer desk for live review on air.
       </p>
 
-      {/* Type selector */}
+      {/* Type selector — pure color, zero button glows */}
       <div className="mt-5">
         <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#C7BCB0]">
           Message Type
@@ -105,11 +133,11 @@ export function LiveShowTab() {
                 aria-pressed={active}
                 onClick={() => {
                   setType(option.value);
-                  setSuccessMessage(null);
+                  clearSuccess();
                 }}
-                className={`min-h-[44px] rounded-xl border px-2 py-2.5 text-center text-xs font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E36] ${
+                className={`min-h-[44px] rounded-xl border px-2 py-2.5 text-center text-xs font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E36] ${
                   active
-                    ? 'border-[#D6422A] bg-[#D6422A] text-[#FFFBF7] shadow-[0_8px_22px_rgba(214,66,42,0.38)]'
+                    ? 'border-[#D6422A] bg-[#D6422A] text-[#FFFBF7]'
                     : 'border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] text-[#C7BCB0] hover:border-[#E04E36]/55 hover:text-[#F7F1E8]'
                 }`}
               >
@@ -144,7 +172,7 @@ export function LiveShowTab() {
           value={content}
           onChange={(e) => {
             setContent(e.target.value);
-            if (successMessage) setSuccessMessage(null);
+            if (successMessage) clearSuccess();
           }}
           placeholder={selectedOption.placeholder}
           className="mt-2 w-full resize-none rounded-2xl border border-[#F7F1E8]/15 bg-[#0D0A09]/75 px-4 py-3 text-sm text-[#F7F1E8] placeholder:text-[#8F847A] transition focus:border-[#E04E36] focus:bg-[#0D0A09]/95 focus:outline-none focus:ring-2 focus:ring-[#E04E36]/25"
@@ -170,7 +198,7 @@ export function LiveShowTab() {
           }`}
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-[#F7F1E8] shadow-xs transition-transform ${
+            className={`inline-block h-4 w-4 transform rounded-full bg-[#F7F1E8] transition-transform ${
               isAnonymous ? 'translate-x-6' : 'translate-x-1'
             }`}
           />
@@ -228,22 +256,85 @@ export function LiveShowTab() {
         </div>
       )}
 
-      {successMessage && (
-        <div
-          role="status"
-          className="mt-4 rounded-2xl border border-emerald-400/35 bg-emerald-950/60 px-4 py-3 text-sm font-medium text-emerald-200"
-        >
-          {successMessage}
-        </div>
-      )}
+      {/* Accessible screen-reader announcement for in-button confirmation */}
+      <span role="status" aria-live="polite" className="sr-only">
+        {successMessage ?? ''}
+      </span>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="mt-6 min-h-[48px] w-full rounded-2xl bg-[#D6422A] px-5 py-3.5 text-sm font-bold tracking-wide text-[#FFFBF7] shadow-[0_12px_30px_rgba(214,66,42,0.35)] transition hover:bg-[#E55138] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] disabled:opacity-60"
-      >
-        {submitting ? 'Sending to Studio…' : 'Send to Studio'}
-      </button>
+      {/* In-Button Confirmation + Green Outward Pulse (Zero Static Glow) */}
+      <div className="relative mt-6">
+        {isConfirmed && (
+          <>
+            <span
+              key={`live-pulse-a-${pulseCount}`}
+              aria-hidden="true"
+              className="animate-submit-pulse-ring pointer-events-none absolute inset-0 rounded-2xl border-2 border-[#22C55E]"
+            />
+            <span
+              key={`live-pulse-b-${pulseCount}`}
+              aria-hidden="true"
+              className="animate-submit-pulse-ring-delayed pointer-events-none absolute inset-0 rounded-2xl border border-[#4ADE80]/80"
+            />
+          </>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className={`relative flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-center text-sm font-bold leading-snug tracking-wide transition-colors duration-300 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] disabled:opacity-60 ${
+            isConfirmed
+              ? 'animate-submit-confirm-pop bg-[#16A34A] text-white'
+              : 'bg-[#D6422A] text-[#FFFBF7] hover:bg-[#E55138]'
+          }`}
+        >
+          <CrossFadeIcon
+            activeKey={isConfirmed ? 'success' : 'idle'}
+            items={[
+              {
+                key: 'idle',
+                icon: (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                ),
+              },
+              {
+                key: 'success',
+                icon: (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                ),
+              },
+            ]}
+            className="h-4 w-4 shrink-0"
+          />
+          <span>
+            {submitting
+              ? 'Sending to Studio…'
+              : successMessage ?? 'Send to Studio'}
+          </span>
+        </button>
+      </div>
     </form>
   );
 }
