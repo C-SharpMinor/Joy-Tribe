@@ -294,7 +294,7 @@ export function OnboardingTour({ onClose }: OnboardingTourProps) {
               id="tour-next-button"
               type="button"
               onClick={handleNext}
-              className="min-h-[38px] rounded-xl bg-[#E3A93B] px-4 py-2 text-xs font-extrabold text-[#110E0D] shadow-[0_8px_20px_rgba(227,169,59,0.28)] transition hover:bg-[#F0BC56] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8]"
+              className="min-h-[38px] rounded-xl bg-[#E3A93B] px-4 py-2 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F1E8]"
             >
               {isFirst ? 'Start Guide →' : isLast ? "Let's Join In" : 'Next →'}
             </button>

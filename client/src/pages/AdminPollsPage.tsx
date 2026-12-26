@@ -110,7 +110,7 @@ export function AdminPollsPage() {
           onClick={() => selectTab('live')}
           className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-2xl border px-5 py-2.5 text-sm font-bold transition ${
             activeTab === 'live'
-              ? 'border-emerald-400/60 bg-emerald-950/55 text-[#F7F1E8] shadow-[0_8px_22px_rgba(34,197,94,0.16)]'
+              ? 'border-emerald-400/60 bg-emerald-950/55 text-[#F7F1E8]'
               : 'border-[#F7F1E8]/12 bg-[#F7F1E8]/[0.03] text-[#C7BCB0] hover:border-[#F7F1E8]/28 hover:text-[#F7F1E8]'
           }`}
         >
@@ -128,7 +128,7 @@ export function AdminPollsPage() {
           onClick={() => selectTab('closed')}
           className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-2xl border px-5 py-2.5 text-sm font-bold transition ${
             activeTab === 'closed'
-              ? 'border-[#E3A93B]/60 bg-[#E3A93B]/15 text-[#F7F1E8] shadow-[0_8px_22px_rgba(227,169,59,0.14)]'
+              ? 'border-[#E3A93B]/60 bg-[#E3A93B]/15 text-[#F7F1E8]'
               : 'border-[#F7F1E8]/12 bg-[#F7F1E8]/[0.03] text-[#C7BCB0] hover:border-[#F7F1E8]/28 hover:text-[#F7F1E8]'
           }`}
         >
@@ -294,7 +294,7 @@ export function AdminPollsPage() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => void activatePoll(poll._id)}
-                        className="min-h-[42px] rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-[#0B1610] shadow-[0_8px_20px_rgba(34,197,94,0.25)] transition hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50"
+                        className="min-h-[42px] rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-[#0B1610] transition hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50"
                       >
                         {isBusy ? 'Activating…' : 'Make Live'}
                       </button>

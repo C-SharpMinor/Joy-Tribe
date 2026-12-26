@@ -1,8 +1,15 @@
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { AdminDeskProvider } from '../context/AdminDeskProvider';
 import { useAdminDesk } from '../context/adminDeskContext';
+import {
+  LiquidGlassBottomNav,
+  type LiquidNavItem,
+} from './LiquidGlassBottomNav';
+import { RubberBandContainer } from './RubberBandContainer';
 
 function AdminShell() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { pendingSubmissions, polls, isStreamLive, error, reload, logout } =
     useAdminDesk();
 
@@ -15,9 +22,171 @@ function AdminShell() {
         : 'text-[#C7BCB0] hover:bg-[#F7F1E8]/8 hover:text-[#F7F1E8]'
     }`;
 
+  const activeMobileId = location.pathname.startsWith('/admin/queue')
+    ? 'queue'
+    : location.pathname.startsWith('/admin/polls')
+      ? 'polls'
+      : location.pathname.startsWith('/admin/password')
+        ? 'password'
+        : 'live';
+
+  const adminMobileItems: LiquidNavItem[] = [
+    {
+      id: 'live',
+      label: 'Dashboard',
+      icon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="3" width="8" height="8" rx="2" />
+          <rect x="13" y="3" width="8" height="5" rx="2" />
+          <rect x="13" y="10" width="8" height="11" rx="2" />
+          <rect x="3" y="13" width="8" height="8" rx="2" />
+        </svg>
+      ),
+      activeIcon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="3" width="8" height="8" rx="2" />
+          <rect x="13" y="3" width="8" height="5" rx="2" />
+          <rect x="13" y="10" width="8" height="11" rx="2" />
+          <rect x="3" y="13" width="8" height="8" rx="2" />
+        </svg>
+      ),
+    },
+    {
+      id: 'queue',
+      label: 'Queue',
+      badge: pendingSubmissions.length > 0 ? pendingSubmissions.length : undefined,
+      icon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h10" />
+        </svg>
+      ),
+      activeIcon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h10" />
+        </svg>
+      ),
+    },
+    {
+      id: 'polls',
+      label: 'Polls',
+      badge: livePollsCount > 0 ? livePollsCount : undefined,
+      icon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 4v8l5.5 3.5" />
+        </svg>
+      ),
+      activeIcon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 4a8 8 0 1 0 7.1 11.7L12 12V4Z" />
+          <path d="M14 4.3A8 8 0 0 1 19.7 10H14V4.3Z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'password',
+      label: 'Security',
+      icon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="5" y="11" width="14" height="9" rx="2.5" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      ),
+      activeIcon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="5" y="11" width="14" height="9" rx="2.5" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" strokeWidth="2.1" />
+        </svg>
+      ),
+    },
+  ];
+
+  const handleMobileSelect = (id: string) => {
+    if (id === 'live') navigate('/admin/live');
+    else if (id === 'queue') navigate('/admin/queue');
+    else if (id === 'polls') navigate('/admin/polls');
+    else if (id === 'password') navigate('/admin/password');
+  };
+
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#110E0D] text-[#F7F1E8]">
-      {/* Subtle Studio Top Glow */}
+      {/* Subtle Studio Top Ambient Gradient */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-0 h-80"
@@ -27,7 +196,7 @@ function AdminShell() {
         }}
       />
 
-      {/* Persistent Studio Control Bar */}
+      {/* Desktop Persistent Studio Control Bar (Nav links desktop-only; mobile uses Liquid Glass bottom dock) */}
       <header className="sticky top-0 z-30 border-b border-[#F7F1E8]/12 bg-[#110E0D]/92 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           {/* Left: Brand Logo -> Central Dashboard (/admin/live) + SSE Status */}
@@ -58,9 +227,7 @@ function AdminShell() {
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  isStreamLive
-                    ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
-                    : 'bg-[#E3A93B]'
+                  isStreamLive ? 'animate-pulse bg-emerald-400' : 'bg-[#E3A93B]'
                 }`}
               />
               <span className="hidden sm:inline">
@@ -69,10 +236,10 @@ function AdminShell() {
             </span>
           </div>
 
-          {/* Center: Primary Admin Navigation (Desktop) */}
+          {/* Center: Primary Admin Navigation (Desktop md+) */}
           <nav
             aria-label="Producer navigation"
-            className="hidden items-center gap-1.5 lg:flex"
+            className="hidden items-center gap-1.5 md:flex"
           >
             <NavLink to="/admin/live" end className={navLinkClass}>
               Dashboard
@@ -120,60 +287,38 @@ function AdminShell() {
             </button>
           </div>
         </div>
-
-        {/* Mobile / Tablet Secondary Nav Bar */}
-        <nav
-          aria-label="Producer navigation mobile"
-          className="flex items-center gap-1.5 overflow-x-auto border-t border-[#F7F1E8]/10 px-4 py-2 sm:px-6 lg:hidden"
-        >
-          <NavLink to="/admin/live" end className={navLinkClass}>
-            Dashboard
-          </NavLink>
-
-          <NavLink to="/admin/queue" className={navLinkClass}>
-            <span>Incoming Queue</span>
-            {pendingSubmissions.length > 0 && (
-              <span className="rounded-full bg-[#E3A93B] px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-[#110E0D] tabular-nums">
-                {pendingSubmissions.length}
-              </span>
-            )}
-          </NavLink>
-
-          <NavLink to="/admin/polls" className={navLinkClass}>
-            <span>Polls</span>
-            {livePollsCount > 0 && (
-              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-emerald-300 ring-1 ring-emerald-500/40 tabular-nums">
-                {livePollsCount} Live
-              </span>
-            )}
-          </NavLink>
-
-          <NavLink to="/admin/password" className={navLinkClass}>
-            Change Password
-          </NavLink>
-        </nav>
       </header>
 
-      {/* Main Content Container */}
-      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/55 px-4 py-3 text-sm text-red-200"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void reload()}
-              className="shrink-0 rounded-xl bg-[#E3A93B] px-3.5 py-1.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56]"
+      {/* Rubber-Banded Scrollable Admin Workspace */}
+      <RubberBandContainer className="relative z-10 flex-1">
+        <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-10 lg:px-8">
+          {error && (
+            <div
+              role="alert"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/55 px-4 py-3 text-sm text-red-200"
             >
-              Retry
-            </button>
-          </div>
-        )}
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => void reload()}
+                className="shrink-0 rounded-xl bg-[#E3A93B] px-3.5 py-1.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56]"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
-        <Outlet />
-      </main>
+          <Outlet />
+        </main>
+      </RubberBandContainer>
+
+      {/* Apple Liquid Glass Mobile Bottom Menu (Replaces Mobile Admin Navbar) */}
+      <LiquidGlassBottomNav
+        items={adminMobileItems}
+        activeId={activeMobileId}
+        onSelect={handleMobileSelect}
+        ariaLabel="Producer mobile navigation"
+      />
     </div>
   );
 }

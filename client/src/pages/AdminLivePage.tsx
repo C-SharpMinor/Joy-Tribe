@@ -18,8 +18,7 @@ const LIVE_CATEGORIES: LiveCategoryNav[] = [
     id: 'live_question',
     label: 'Guest Question',
     accentBadge: 'bg-[#E3A93B]/15 text-[#E3A93B] border-[#E3A93B]/35',
-    activeTabClasses:
-      'border-[#E3A93B] bg-[#E3A93B]/18 text-[#F7F1E8] shadow-[0_6px_18px_rgba(227,169,59,0.18)]',
+    activeTabClasses: 'border-[#E3A93B] bg-[#E3A93B]/18 text-[#F7F1E8]',
     emptyCopy:
       'No approved guest questions right now. Approve items in Incoming Queue to bring them here.',
   },
@@ -27,8 +26,7 @@ const LIVE_CATEGORIES: LiveCategoryNav[] = [
     id: 'shoutout',
     label: 'Shoutout / Birthday',
     accentBadge: 'bg-[#E04E36]/15 text-[#F48A77] border-[#E04E36]/35',
-    activeTabClasses:
-      'border-[#E04E36] bg-[#E04E36]/20 text-[#F7F1E8] shadow-[0_6px_18px_rgba(224,78,54,0.2)]',
+    activeTabClasses: 'border-[#E04E36] bg-[#E04E36]/20 text-[#F7F1E8]',
     emptyCopy:
       'No approved shoutouts or birthday wishes right now. Check Incoming Queue for pending entries.',
   },
@@ -36,8 +34,7 @@ const LIVE_CATEGORIES: LiveCategoryNav[] = [
     id: 'hot_take',
     label: 'Hot Take',
     accentBadge: 'bg-[#C92466]/18 text-[#F48DB4] border-[#C92466]/40',
-    activeTabClasses:
-      'border-[#C92466] bg-[#C92466]/20 text-[#F7F1E8] shadow-[0_6px_18px_rgba(201,36,102,0.2)]',
+    activeTabClasses: 'border-[#C92466] bg-[#C92466]/20 text-[#F7F1E8]',
     emptyCopy:
       'No approved hot takes right now. Approve bold viewer takes from Incoming Queue to read on air.',
   },

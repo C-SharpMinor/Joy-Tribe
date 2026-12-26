@@ -151,10 +151,17 @@ A dual-panel interactive **Image Accordion** where both sub-options share the sa
   * **Active Panel (`flex-[5]` / ~82–84% width):** Full background image (`browns-couch-bg.webp` or `topic-request-bg.webp`) with directional dark gradient scrim + centered frosted glass form card (`max-w-xl`).
   * **Collapsed Panel (`flex-[0.85]` / `min-w-[84px] max-w-[130px]`):** Dimmed preview slice of the other photo (`brightness-50 hover:brightness-75`), subtle vertical border separator, rotated editorial title (`BROWN'S COUCH STORY` or `SHOW TOPIC REQUEST`), and a subtle `"Switch →"` indicator. Clicking anywhere on the collapsed rail smoothly eases it open while sliding the previous panel to the opposite side!
 
-#### Mobile (`<768px`) — Vertical Photo Accordion
-* To keep typing comfortable on narrow screens, the accordion adapts cleanly to a vertical stack:
-  * **Inactive Option:** Collapses to a sleek `68px` full-width photo banner strip at the top (showing a horizontal peek of its photo, bold title, and `"Tap to switch"` chevron).
-  * **Active Option:** Expands smoothly below it with its full photo backdrop (`object-center` for Couch, `object-[50%_18%]` for Topic Request) + dark gradient scrim + full-width frosted glass form card.
+#### Mobile (`<768px`) — Inline Button-Originated Form Flow (No Accordion)
+* On mobile, the image accordion is removed completely in favor of a calm, seamless page flow:
+  * **Background Photography:** Lightly darkened `browns-couch-bg.webp` shows by default (`brightness-[0.78]` + soft `rgba(17,14,13,0.28–0.44)` scrim so the photograph stays clearly visible), cross-fading smoothly (`500ms`) to `topic-request-bg.webp` whenever **Show Topic Request** is opened.
+  * **Top Side-by-Side Controls:** Two crisp buttons sit side by side at the top (`Brown's Couch` on the left, `Show Topic Request` on the right).
+  * **Default Idle State (No Form Open):** Directly below the buttons sits the page statement:
+    * Heading: *"You can let us know what topics you'd like us to discuss"*
+    * Sub-copy (`<p>`): *"Click the Brown's couch or Show Topic button"*
+  * **Sequential Shrink-Then-Expand Micro-Animation:**
+    * Tapping a button grows its form smoothly out from that button's horizontal anchor (`transform-origin: top left` for Brown's Couch, `top right` for Show Topic Request) inline in the page flow—blended softly with translucent surfaces rather than sitting like a detached modal card.
+    * Tapping the active button again shrinks the form smoothly back into the button and restores the default statement.
+    * Tapping the other button while one form is open **first shrinks the currently open form back into its origin button (~260ms)**, then expands the newly chosen form out from the other button (~340ms).
 
 #### Contextual Form Harmony
 * **Brown's Couch Story (`type = "browns_couch"`):** Warm gold/amber accent (`#E3A93B`), `Stay Anonymous` defaults **ON** for privacy.
@@ -226,4 +233,47 @@ Every authenticated admin route shares one persistent top studio navigation bar 
 ### 7.5 Incoming Queue (`/admin/queue`) & Authenticated Security (`/admin/password`)
 * **Incoming Queue (`/admin/queue`):** Full-width moderation workspace for `pending` viewer submissions with quick filter pills (`All`, `Live Show`, `Topics & Stories`) and 1-click **Approve**, **Mark Read**, and **Reject** actions.
 * **Change Password (`/admin/password`) & Sign-In (`/admin/login`):** `/admin/login` only authenticates admins; `/admin/password` sits behind `RequireAdminAuth` and JWT-protected `POST /api/admin/change-password`. On successful password update, the admin token is cleared and the user is redirected to `/admin/login` with a confirmation banner.
+
+---
+
+## 8. Tactile Micro-Interactions, Liquid Glass Dock & Surface Rules
+
+### 8.1 Zero Button Glows — Pure Color Confidence
+* **Strict Rule:** Interactive buttons must **never** carry colored drop-shadow glows (e.g., no `shadow-[0_12px_30px_rgba(227,169,59,...)]` or colored halos). Buttons rely strictly on clean solid fills, deliberate hover shifts, crisp typography, and subtle borders.
+
+### 8.2 In-Button Submission Confirmation + Green Outward Pulse
+* Viewer submission forms (`LiveShowTab`, `TopicsTab`) must **not** render a separate bordered confirmation banner above the submit button.
+* Upon successful `POST /api/submissions`:
+  1. The submit button itself transitions cleanly to solid emerald green (`#16A34A`) with crisp white text and a blurred-in checkmark icon (`CrossFadeIcon`).
+  2. The button displays the contextual confirmation copy inside itself:
+     * **Show Topic Request:** `"Thank you! Our producers review every suggestion."`
+     * **Brown's Couch Story:** `"Thank you for sharing!"`
+     * **Live Show:** `"Sent to the studio! Watch out for it on air."`
+  3. An outward expanding confirmation ring (`@keyframes submit-success-pulse`) radiates cleanly from the button edges and fades out (transient confirmation feedback, never a permanent glow).
+  4. After `~2.8s` (or immediately if the user starts typing a new entry), the button transitions smoothly back to its normal color and default CTA label.
+  5. Screen readers still receive confirmation via a visually hidden `aria-live="polite"` status node.
+
+### 8.3 Blurred Icon Cross-Fade Standard (`CrossFadeIcon`)
+* **Permanent Rule for All Current & Future Icons:** Whenever a user interaction changes an icon or glyph (active ↔ inactive bottom nav icon, submit ↔ checkmark, open ↔ close indicator, accordion arrows, or any icon added in the future), it must **never** swap instantaneously.
+* All icon swaps use `<CrossFadeIcon>` (`240ms cubic-bezier(0.22, 1, 0.36, 1)`):
+  * Outgoing icon fades out while blurring slightly (`opacity: 1 → 0`, `filter: blur(0px) → blur(4px)`, `scale(1) → scale(0.86)`).
+  * Incoming icon fades in simultaneously while sharpening (`opacity: 0 → 1`, `filter: blur(4px) → blur(0px)`, `scale(0.86) → scale(1)`).
+  * Under `prefers-reduced-motion: reduce`, falls back to a crisp opacity fade with zero blur/scale motion.
+
+### 8.4 Universal Rubber-Band Edge Overscroll (Viewer & Admin)
+* Both public Viewer pages and Producer Admin pages implement tactile **rubber-band overscroll physics** (`RubberBandContainer`) when scrolling past the top or bottom boundary on touch devices and desktop wheel/trackpads:
+  * Exponential resistance curve (`maxPull = 68px`, dampened cleanly via direct GPU `translate3d(0, offset, 0)` with zero React re-renders).
+  * Smooth spring snap-back (`460ms cubic-bezier(0.22, 1, 0.36, 1)`) on release.
+  * Fixed overlays (`SplashScreen`, `LiquidGlassBottomNav`, `OnboardingTour`, `CreatePollModal`) live **outside** the rubber-banded transform container so `position: fixed` anchoring never shifts.
+
+### 8.5 Apple Liquid Glass Draggable Bottom Menu (Mobile `< md`)
+* On mobile viewports (`< 768px`), the top navigation bar is removed across **both Viewer and Admin** views and replaced by a floating **Apple Liquid Glass** bottom dock (`LiquidGlassBottomNav`):
+  * **Viewer Tabs (3 stops):** `Live Polls` (Home `/` / scrolls smoothly to `#live-polls`), `Live Show` (`/live-show`), `Brown's Couch` (`/browns-couch`).
+  * **Admin Tabs (4 stops):** `Dashboard` (`/admin/live`), `Queue` (`/admin/queue`, with live badge), `Polls` (`/admin/polls`, with live count badge), `Security` (`/admin/password`).
+* **Surface & Legibility:** Frosted translucent capsule (`rgba(28, 24, 22, 0.54)`, `backdrop-filter: blur(26px) saturate(190%)`, specular inner top highlight, delicate glass rim) with crisp light ivory/white text (`#F7F1E8` / `#FFFFFF`) for high contrast against dark studio backdrops.
+* **Tap + Drag Physics & Optical Text Refraction:**
+  * Tapping any nav item glides the active Liquid Glass lens bubble smoothly to that slot (`cubic-bezier(0.22, 1, 0.36, 1)`).
+  * Pressing and **dragging** horizontally smoothly slides the glass bubble with the user's finger/cursor (with subtle lens stretch while dragging and edge clamping), snapping to the nearest nav item and navigating upon release.
+  * **Optical Refraction Layer:** Inside the moving glass bubble sits a synchronized, `overflow-hidden` mirror track counter-translated by `-bubbleX` that renders pure bright `#FFFFFF` labels and icons scaled slightly (`scale(1.07)`) with subtle optical sheen—so even mid-drag, the exact portion of text inside the curved glass bubble magnifies, brightens, and refracts just like Apple's Liquid Glass UI.
+
 

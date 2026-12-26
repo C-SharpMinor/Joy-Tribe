@@ -25,8 +25,8 @@ export function ViewerHeader({
     variant === 'hero-overlay'
       ? 'absolute inset-x-0 top-0 bg-gradient-to-b from-[#110E0D]/80 via-[#110E0D]/35 to-transparent'
       : variant === 'fixed-solid'
-        ? 'fixed inset-x-0 top-0 border-b border-[#F7F1E8]/12 bg-[#110E0D]/90 backdrop-blur-xl shadow-[0_12px_36px_rgba(0,0,0,0.45)]'
-        : 'sticky top-0 border-b border-[#F7F1E8]/12 bg-[#110E0D]/88 backdrop-blur-xl';
+        ? 'hidden md:block fixed inset-x-0 top-0 border-b border-[#F7F1E8]/12 bg-[#110E0D]/90 backdrop-blur-xl shadow-[0_12px_36px_rgba(0,0,0,0.45)]'
+        : 'hidden md:block sticky top-0 border-b border-[#F7F1E8]/12 bg-[#110E0D]/88 backdrop-blur-xl';
 
   return (
     <header className={`z-30 w-full transition-all duration-300 ${positionClass}`}>
