@@ -225,7 +225,7 @@ export function BrownsCouchPage() {
             >
               <div className="overflow-hidden">
                 <div
-                  className={`transition-[scale,opacity] ${
+                  className={`transition-[scale, opacity] ${
                     mobileForm === 'browns_couch'
                       ? 'origin-top-left'
                       : 'origin-top-right'
