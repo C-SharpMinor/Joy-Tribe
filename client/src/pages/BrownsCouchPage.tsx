@@ -316,16 +316,6 @@ export function BrownsCouchPage() {
                     onClick={() => setActivePanel(panel.id)}
                     className="group relative z-10 flex h-full w-full cursor-pointer flex-col items-center justify-between px-3 py-8 text-center transition-colors duration-300 hover:bg-[#110E0D]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E3A93B]"
                   >
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md ${panel.badgeClasses}`}
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: panel.accentColor }}
-                      />
-                      <span>{isFirst ? '01' : '02'}</span>
-                    </span>
-
                     <div className="flex flex-1 items-center justify-center">
                       <span
                         style={{ fontFamily: 'var(--font-display)' }}
