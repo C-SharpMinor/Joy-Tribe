@@ -226,7 +226,7 @@ export function LiquidGlassBottomNav({
                     }
                   }}
                   className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 ${
-                    isUnderLens ? 'opacity-25' : 'text-[#F7F1E8]/82 opacity-100'
+                    isUnderLens ? 'opacity-25' : 'text-[#F7F1E8]/82 opacity-90'
                   }`}
                 >
                   <span className="relative inline-flex items-center justify-center">

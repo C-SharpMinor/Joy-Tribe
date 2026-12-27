@@ -228,14 +228,14 @@ export function BrownsCouchPage() {
             >
               <div className="overflow-hidden">
                 <div
-                  className={`transition-[transform,opacity] ${
+                  className={`transition-[scale, opacity] ${
                     mobileForm === 'browns_couch'
                       ? 'origin-top-left'
                       : 'origin-top-right'
                   } ${
                     isMobileExpanded
                       ? 'scale-100 opacity-100 duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                      : 'scale-[0.18] opacity-0 duration-[460ms] ease-[cubic-bezier(0.45,0,0.85,0.4)]'
+                      : 'scale-[0.18] opacity-0 duration-[360ms] ease-[cubic-bezier(0.45,0,0.85,0.4)]'
                   }`}
                 >
                   <TopicsTab
