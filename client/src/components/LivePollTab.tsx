@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { castPollVote } from '../lib/api';
+import { castPollVote, isNetworkError } from '../lib/api';
 import {
   getAllVotedPolls,
   saveVotedPoll,
@@ -7,7 +7,15 @@ import {
 } from '../lib/voteStorage';
 import type { Poll } from '../types/joyTribe';
 
-type VoteErrorMap = Record<string, string>;
+interface VoteErrorEntry {
+  message: string;
+  optionId: string;
+}
+
+type VoteErrorMap = Record<string, VoteErrorEntry>;
+
+const VOTE_NETWORK_ERROR =
+  "Your vote didn't go through. Check your internet connection and tap to retry";
 
 interface LivePollTabProps {
   polls: Poll[];
@@ -35,8 +43,7 @@ export function LivePollTab({
   if (loading) {
     return (
       <div className="studio-glass-strong rounded-3xl p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7">
-        <div className="h-4 w-24 animate-pulse rounded-full bg-[#E3A93B]/20" />
-        <div className="mt-4 h-6 w-3/4 animate-pulse rounded-lg bg-[#F7F1E8]/12" />
+        <div className="mt-2 h-6 w-3/4 animate-pulse rounded-lg bg-[#F7F1E8]/12" />
         <div className="mt-6 space-y-3">
           <div className="h-14 animate-pulse rounded-2xl bg-[#F7F1E8]/7" />
           <div className="h-14 animate-pulse rounded-2xl bg-[#F7F1E8]/7" />
@@ -49,7 +56,9 @@ export function LivePollTab({
   if (error) {
     return (
       <div className="rounded-3xl border border-red-400/30 bg-red-950/45 p-7 text-center backdrop-blur-xl">
-        <p className="text-sm font-medium text-red-200">{error}</p>
+        <p className="text-sm font-medium leading-relaxed text-red-200">
+          {error}
+        </p>
         <button
           type="button"
           onClick={() => void onRetry()}
@@ -89,7 +98,7 @@ export function LivePollTab({
           No Live Polls Right Now
         </h3>
         <p className="mx-auto mt-2.5 max-w-sm text-sm leading-relaxed text-[#C7BCB0]">
-          Stay right here—as soon as the studio launches a poll during the
+          Stay right here. As soon as the studio launches a poll during the
           broadcast, it will appear automatically.
         </p>
       </div>
@@ -111,10 +120,15 @@ export function LivePollTab({
       setVotedMap(saveVotedPoll(pollId, optionId));
       onPollUpdated(updatedPoll);
     } catch (err) {
+      const message = isNetworkError(err)
+        ? VOTE_NETWORK_ERROR
+        : err instanceof Error
+          ? err.message
+          : VOTE_NETWORK_ERROR;
+
       setVoteErrors((prev) => ({
         ...prev,
-        [pollId]:
-          err instanceof Error ? err.message : 'Could not record your vote.',
+        [pollId]: { message, optionId },
       }));
     } finally {
       setSubmittingOptionId(null);
@@ -134,30 +148,35 @@ export function LivePollTab({
             key={poll._id}
             className="studio-glass-strong rounded-3xl p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#E3A93B]/35 bg-[#E3A93B]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E3A93B]">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#E3A93B]" />
-                Live Poll
-              </span>
-              <span className="text-xs font-semibold text-[#C7BCB0] tabular-nums">
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                style={{ fontFamily: 'var(--font-display)' }}
+                className="text-xl font-bold leading-snug text-[#F7F1E8] sm:text-2xl"
+              >
+                {poll.question}
+              </h3>
+              <span className="shrink-0 pt-1 text-xs font-semibold text-[#C7BCB0] tabular-nums">
                 {totalVotes.toLocaleString()}{' '}
                 {totalVotes === 1 ? 'vote' : 'votes'}
               </span>
             </div>
 
-            <h3
-              style={{ fontFamily: 'var(--font-display)' }}
-              className="mt-4 text-xl font-bold leading-snug text-[#F7F1E8] sm:text-2xl"
-            >
-              {poll.question}
-            </h3>
-
             {pollError && (
               <div
                 role="alert"
-                className="mt-4 rounded-2xl border border-red-400/35 bg-red-950/55 px-4 py-3 text-sm text-red-200"
+                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/55 px-4 py-3 text-sm text-red-200"
               >
-                {pollError}
+                <span className="leading-snug">{pollError.message}</span>
+                <button
+                  type="button"
+                  disabled={Boolean(submittingOptionId)}
+                  onClick={() =>
+                    void handleVote(poll._id, pollError.optionId)
+                  }
+                  className="shrink-0 rounded-xl bg-[#E3A93B] px-3.5 py-1.5 text-xs font-bold text-[#110E0D] transition hover:bg-[#F0BC56] disabled:opacity-60"
+                >
+                  Retry
+                </button>
               </div>
             )}
 
@@ -180,8 +199,8 @@ export function LivePollTab({
                       className="group flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-4 py-3.5 text-left text-sm font-semibold text-[#F7F1E8] transition-all duration-200 hover:border-[#E3A93B]/70 hover:bg-[#E3A93B]/12 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] disabled:opacity-60"
                     >
                       <span>{option.label}</span>
-                      <span className="shrink-0 text-xs font-semibold text-[#E3A93B] transition-transform duration-200 group-hover:translate-x-0.5">
-                        {isSubmitting ? 'Voting…' : 'Vote →'}
+                      <span className="shrink-0 text-xs font-semibold text-[#E3A93B]">
+                        {isSubmitting ? 'Voting…' : 'Vote'}
                       </span>
                     </button>
                   );
@@ -225,8 +244,8 @@ export function LivePollTab({
 
             <p className="mt-5 text-center text-xs text-[#8F847A]">
               {hasVoted
-                ? 'Vote recorded — results update live as more viewers join in.'
-                : '1-tap anonymous voting · no login required.'}
+                ? 'Vote recorded. Results update live as more viewers join in.'
+                : 'Anonymous voting'}
             </p>
           </section>
         );

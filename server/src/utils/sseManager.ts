@@ -1,6 +1,10 @@
 import { Request, Response } from 'express';
 
-export type PublicSseEvent = 'poll:updated' | 'poll:activated' | 'poll:closed';
+export type PublicSseEvent =
+  | 'poll:updated'
+  | 'poll:activated'
+  | 'poll:closed'
+  | 'poll:deleted';
 export type AdminSseEvent = 'submission:created' | 'submission:updated';
 
 const HEARTBEAT_INTERVAL_MS = 25_000;

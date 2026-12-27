@@ -54,6 +54,7 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 - `PATCH /api/admin/submissions/:id` — Admin only. Updates status (`approved` / `read` / `rejected`) and broadcasts via SSE.
 - `GET /api/admin/polls`, `POST /api/admin/polls`, `PATCH /api/admin/polls/:id/activate`, `PATCH /api/admin/polls/:id/close`, `DELETE /api/admin/polls/:id` — Admin only. Deleting an active poll broadcasts `poll:closed` (and `poll:deleted`) via SSE.
 - `GET /api/admin/topics/summary` — Admin only. MongoDB aggregation grouping topic/story submissions by category with counts.
+- `GET /api/live-status` — Public (cached 60s server-side). Checks whether Morayo Afolabi-Brown's official YouTube channel (`@morayoafolabibrownoffcial`, configurable via `YOUTUBE_CHANNEL_HANDLE` or optional `YOUTUBE_API_KEY` + `YOUTUBE_CHANNEL_ID`) is currently live on air (`{ isLive: boolean, checkedAt: string }`).
 - `GET /api/stream` — Public SSE endpoint for live poll updates; `GET /api/admin/stream` for Producer queue updates.
 
 ## 7. Error Handling & Resilience

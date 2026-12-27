@@ -8,6 +8,7 @@ import submissionRoutes from './routes/submissionRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import pollRoutes from './routes/pollRoutes.js';
 import streamRoutes from './routes/streamRoutes.js';
+import { getLiveStatus } from './controllers/liveStatusController.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
 import { closeAllClients } from './utils/sseManager.js';
@@ -53,7 +54,7 @@ app.use(
 
       callback(new AppError('Not allowed by CORS', 403));
     },
-    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
@@ -69,6 +70,8 @@ app.get('/api/health', (_req, res) => {
     uptimeSeconds: Math.floor(process.uptime()),
   });
 });
+
+app.get('/api/live-status', getLiveStatus);
 
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/polls', pollRoutes);

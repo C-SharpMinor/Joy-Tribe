@@ -58,8 +58,40 @@ import type {
   
     return body.data;
   }
+
+  export function isNetworkError(err: unknown): boolean {
+    if (err instanceof ApiError) {
+      return err.status === 502 || err.status === 503 || err.status === 504;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return true;
+    }
+    if (err instanceof TypeError) {
+      return true;
+    }
+    if (err instanceof Error) {
+      const msg = err.message.toLowerCase();
+      return (
+        msg.includes('failed to fetch') ||
+        msg.includes('networkerror') ||
+        msg.includes('network request failed') ||
+        msg.includes('load failed') ||
+        msg.includes('offline')
+      );
+    }
+    return false;
+  }
   
   // --- Public Viewer Endpoints ---
+
+  export interface LiveStatusResponse {
+    isLive: boolean;
+    checkedAt: string;
+  }
+
+  export function fetchLiveStatus(): Promise<LiveStatusResponse> {
+    return request<LiveStatusResponse>('/api/live-status');
+  }
   
   export function fetchActivePolls(): Promise<Poll[]> {
     return request<Poll[]>('/api/polls/active');

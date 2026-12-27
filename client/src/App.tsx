@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AdminLayout } from './components/AdminLayout';
 import { RequireAdminAuth } from './components/RequireAdminAuth';
+import { ViewerLayout } from './components/ViewerLayout';
 import { AdminLivePage } from './pages/AdminLivePage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminPasswordPage } from './pages/AdminPasswordPage';
@@ -15,10 +16,12 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Viewer Experience */}
-        <Route path="/" element={<ViewerPage />} />
-        <Route path="/live-show" element={<LiveShowPage />} />
-        <Route path="/browns-couch" element={<BrownsCouchPage />} />
+        {/* Public Viewer Experience (Persistent Mobile Liquid Glass Bottom Dock) */}
+        <Route element={<ViewerLayout />}>
+          <Route path="/" element={<ViewerPage />} />
+          <Route path="/live-show" element={<LiveShowPage />} />
+          <Route path="/browns-couch" element={<BrownsCouchPage />} />
+        </Route>
 
         {/* Admin Sign-In */}
         <Route path="/admin/login" element={<AdminLoginPage />} />

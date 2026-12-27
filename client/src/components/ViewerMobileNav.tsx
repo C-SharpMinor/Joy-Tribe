@@ -99,7 +99,7 @@ export function ViewerMobileNav({
     },
     {
       id: 'browns-couch',
-      label: "Brown's Couch",
+      label: 'Request A Topic',
       icon: (
         <svg
           width="19"

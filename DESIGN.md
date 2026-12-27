@@ -152,16 +152,16 @@ A dual-panel interactive **Image Accordion** where both sub-options share the sa
   * **Collapsed Panel (`flex-[0.85]` / `min-w-[84px] max-w-[130px]`):** Dimmed preview slice of the other photo (`brightness-50 hover:brightness-75`), subtle vertical border separator, rotated editorial title (`BROWN'S COUCH STORY` or `SHOW TOPIC REQUEST`), and a subtle `"Switch →"` indicator. Clicking anywhere on the collapsed rail smoothly eases it open while sliding the previous panel to the opposite side!
 
 #### Mobile (`<768px`) — Inline Button-Originated Form Flow (No Accordion)
-* On mobile, the image accordion is removed completely in favor of a calm, seamless page flow:
-  * **Background Photography:** Lightly darkened `browns-couch-bg.webp` shows by default (`brightness-[0.78]` + soft `rgba(17,14,13,0.28–0.44)` scrim so the photograph stays clearly visible), cross-fading smoothly (`500ms`) to `topic-request-bg.webp` whenever **Show Topic Request** is opened.
-  * **Top Side-by-Side Controls:** Two crisp buttons sit side by side at the top (`Brown's Couch` on the left, `Show Topic Request` on the right).
+* On mobile, the image accordion is removed completely in favor of a calm, seamless page flow (nav label: **`Request A Topic`**):
+  * **Background Photography:** Fixed full-viewport backdrop (`fixed inset-0`) outside `RubberBandContainer` so edge pulls never expose black space. Shows lightly darkened `browns-couch-bg.webp` initially (`brightness-[0.82]` + soft `rgba(17,14,13,0.38/0.22/0.5)` veil), cross-fading smoothly (`500ms`) to `topic-request-bg.webp` when **Show Topic Request** is opened—and **keeping** `topic-request-bg.webp` on screen behind the idle prompt when Show Topic Request is minimized.
+  * **Top Side-by-Side Controls:** Two clean text-only buttons sit side by side at the top (`Brown's Couch` on the left, `Show Topic Request` on the right — zero arrow icons).
   * **Default Idle State (No Form Open):** Directly below the buttons sits the page statement:
     * Heading: *"You can let us know what topics you'd like us to discuss"*
     * Sub-copy (`<p>`): *"Click the Brown's couch or Show Topic button"*
   * **Sequential Shrink-Then-Expand Micro-Animation:**
-    * Tapping a button grows its form smoothly out from that button's horizontal anchor (`transform-origin: top left` for Brown's Couch, `top right` for Show Topic Request) inline in the page flow—blended softly with translucent surfaces rather than sitting like a detached modal card.
-    * Tapping the active button again shrinks the form smoothly back into the button and restores the default statement.
-    * Tapping the other button while one form is open **first shrinks the currently open form back into its origin button (~260ms)**, then expands the newly chosen form out from the other button (~340ms).
+    * Tapping a button grows its form smoothly out from that button's horizontal anchor (`transform-origin: top left` for Brown's Couch, `top right` for Show Topic Request, `360ms`) inline in the page flow.
+    * Tapping the active button again shrinks the form visibly and gracefully back into the button (`460ms` ease-in curve so the retraction movement is clearly seen) and restores the default statement.
+    * Tapping the other button while one form is open **first eases the open form back into its origin button (`460ms`)**, then expands the newly chosen form out from the other button (`360ms`).
 
 #### Contextual Form Harmony
 * **Brown's Couch Story (`type = "browns_couch"`):** Warm gold/amber accent (`#E3A93B`), `Stay Anonymous` defaults **ON** for privacy.
@@ -267,13 +267,20 @@ Every authenticated admin route shares one persistent top studio navigation bar 
   * Fixed overlays (`SplashScreen`, `LiquidGlassBottomNav`, `OnboardingTour`, `CreatePollModal`) live **outside** the rubber-banded transform container so `position: fixed` anchoring never shifts.
 
 ### 8.5 Apple Liquid Glass Draggable Bottom Menu (Mobile `< md`)
-* On mobile viewports (`< 768px`), the top navigation bar is removed across **both Viewer and Admin** views and replaced by a floating **Apple Liquid Glass** bottom dock (`LiquidGlassBottomNav`):
-  * **Viewer Tabs (3 stops):** `Live Polls` (Home `/` / scrolls smoothly to `#live-polls`), `Live Show` (`/live-show`), `Brown's Couch` (`/browns-couch`).
+* On mobile viewports (`< 768px`), the top navigation bar is removed across **both Viewer and Admin** views and replaced by a persistent floating **Apple Liquid Glass** bottom dock (`LiquidGlassBottomNav`) mounted inside shared layouts (`ViewerLayout` and `AdminLayout`) so the lens bubble stays mounted across route transitions and **glides smoothly on taps as well as drags**:
+  * **Viewer Tabs (3 stops):** `Live Polls` (Home `/` / scrolls smoothly to `#live-polls`), `Live Show` (`/live-show`), `Request A Topic` (`/browns-couch`).
   * **Admin Tabs (4 stops):** `Dashboard` (`/admin/live`), `Queue` (`/admin/queue`, with live badge), `Polls` (`/admin/polls`, with live count badge), `Security` (`/admin/password`).
 * **Surface & Legibility:** Frosted translucent capsule (`rgba(28, 24, 22, 0.54)`, `backdrop-filter: blur(26px) saturate(190%)`, specular inner top highlight, delicate glass rim) with crisp light ivory/white text (`#F7F1E8` / `#FFFFFF`) for high contrast against dark studio backdrops.
 * **Tap + Drag Physics & Optical Text Refraction:**
-  * Tapping any nav item glides the active Liquid Glass lens bubble smoothly to that slot (`cubic-bezier(0.22, 1, 0.36, 1)`).
+  * Tapping any nav item glides the active Liquid Glass lens bubble smoothly across the bar to that slot (`cubic-bezier(0.22, 1, 0.36, 1)`).
   * Pressing and **dragging** horizontally smoothly slides the glass bubble with the user's finger/cursor (with subtle lens stretch while dragging and edge clamping), snapping to the nearest nav item and navigating upon release.
-  * **Optical Refraction Layer:** Inside the moving glass bubble sits a synchronized, `overflow-hidden` mirror track counter-translated by `-bubbleX` that renders pure bright `#FFFFFF` labels and icons scaled slightly (`scale(1.07)`) with subtle optical sheen—so even mid-drag, the exact portion of text inside the curved glass bubble magnifies, brightens, and refracts just like Apple's Liquid Glass UI.
+  * **Optical Refraction Layer:** Inside the moving glass bubble sits a synchronized, `overflow-hidden` mirror track counter-translated by `-bubbleX` that renders pure bright `#FFFFFF` labels and icons scaled slightly (`scale(1.07)`) with subtle optical sheen—so even mid-drag or mid-tap glide, the exact portion of text inside the curved glass bubble magnifies, brightens, and refracts just like Apple's Liquid Glass UI.
+
+### 8.6 Friendly Network Error & Retry States
+* Raw browser exceptions (such as `TypeError: Failed to fetch`) must never surface directly to viewers.
+* **Initial Polls Load Failure:** `"We couldn't connect to the studio right now. Check your internet connection"` + **Try Again** button.
+* **Vote Submission Network Failure (polls already loaded):** `"Your vote didn't go through. Check your internet connection and tap to retry"` + **Retry** button that directly retries the exact failed vote option.
+* **Form Submission Network Failure (Live Show, Brown's Couch, Topic Request):** `"That didn't go through. Check your internet connection and retry"` + clear retry action.
+
 
 

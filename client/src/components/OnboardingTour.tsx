@@ -46,7 +46,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'browns-couch',
     targetId: 'tour-nav-couch',
-    eyebrow: "Step 3 of 3 · Brown's Couch",
+    eyebrow: 'Step 3 of 3 · Request A Topic',
     title: 'Stories & Episode Topic Requests',
     description:
       'Switch smoothly between sharing a private personal story for Brown’s Couch or pitching a conversation topic for an upcoming episode.',
