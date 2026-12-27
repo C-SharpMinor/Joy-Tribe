@@ -59,12 +59,9 @@ export function TopicsBarChart({
     <section className="studio-glass-strong flex flex-col justify-between rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E3A93B]">
-            Stories &amp; Pitches
-          </p>
           <h2
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1 text-xl font-bold text-[#F7F1E8] sm:text-2xl"
+            className="text-xl font-bold text-[#F7F1E8] sm:text-2xl"
           >
             Brown&apos;s Couch &amp; Topic Requests
           </h2>
@@ -113,7 +110,7 @@ export function TopicsBarChart({
                 onClick={() => onSelectType(bar.type)}
                 className="group relative flex flex-col items-center rounded-2xl px-2 py-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B]"
               >
-                {/* SVG Bar Graphic */}
+                {/* SVG Bar Graphic (pure color fill, zero glow) */}
                 <svg
                   width="112"
                   height={chartHeight}
@@ -144,18 +141,13 @@ export function TopicsBarChart({
                     fill={isHovered ? bar.hoverFill : bar.fill}
                     opacity={bar.count === 0 ? 0.35 : 1}
                     className="transition-all duration-300"
-                    style={{
-                      filter: isHovered
-                        ? `drop-shadow(0 8px 18px ${bar.fill}55)`
-                        : 'none',
-                    }}
                   />
                 </svg>
 
                 {/* Baseline divider */}
                 <div className="h-px w-full bg-[#F7F1E8]/15" />
 
-                {/* Clickable Bar Label */}
+                {/* Clickable Bar Label (text-only, zero arrows) */}
                 <div
                   className={`mt-3 w-full rounded-xl border px-3 py-2 transition ${
                     isHovered
@@ -169,7 +161,7 @@ export function TopicsBarChart({
                   <p
                     className={`mt-0.5 text-[11px] font-semibold ${bar.textColor}`}
                   >
-                    {bar.shortLabel} →
+                    {bar.shortLabel}
                   </p>
                 </div>
               </button>

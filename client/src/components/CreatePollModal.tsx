@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { isNetworkError } from '../lib/api';
 import type { CreatePollPayload, Poll } from '../types/joyTribe';
 
 interface CreatePollModalProps {
@@ -9,6 +10,8 @@ interface CreatePollModalProps {
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 4;
+const POLL_NETWORK_ERROR =
+  "That didn't go through. Check your internet connection and retry";
 
 export function CreatePollModal({
   onCreatePoll,
@@ -19,6 +22,7 @@ export function CreatePollModal({
   const [options, setOptions] = useState<string[]>(['', '']);
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [isRetryableError, setIsRetryableError] = useState(false);
   const [createdPoll, setCreatedPoll] = useState<Poll | null>(null);
 
   useEffect(() => {
@@ -47,9 +51,9 @@ export function CreatePollModal({
     }
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitPoll = async () => {
     setFormError(null);
+    setIsRetryableError(false);
 
     const trimmedQuestion = question.trim();
     const cleanedOptions = options.map((opt) => opt.trim()).filter(Boolean);
@@ -78,12 +82,23 @@ export function CreatePollModal({
       });
       setCreatedPoll(poll);
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : 'Failed to create poll.'
-      );
+      if (isNetworkError(err)) {
+        setFormError(POLL_NETWORK_ERROR);
+        setIsRetryableError(true);
+      } else {
+        setFormError(
+          err instanceof Error ? err.message : 'Failed to create poll.'
+        );
+        setIsRetryableError(false);
+      }
     } finally {
       setCreating(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submitPoll();
   };
 
   return (
@@ -163,7 +178,7 @@ export function CreatePollModal({
                 onClick={onGoToNotLive}
                 className="min-h-[44px] rounded-xl bg-[#E3A93B] px-5 py-2.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56]"
               >
-                Go to Not Live →
+                Go to Not Live
               </button>
             </div>
           </div>
@@ -173,18 +188,13 @@ export function CreatePollModal({
              ============================================================ */
           <>
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E3A93B]">
-                  New Studio Poll
-                </p>
-                <h2
-                  id="create-poll-modal-title"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                  className="mt-1 text-2xl font-bold text-[#F7F1E8]"
-                >
-                  Create a Poll
-                </h2>
-              </div>
+              <h2
+                id="create-poll-modal-title"
+                style={{ fontFamily: 'var(--font-display)' }}
+                className="text-2xl font-bold text-[#F7F1E8]"
+              >
+                Create a Poll
+              </h2>
 
               <button
                 type="button"
@@ -197,10 +207,7 @@ export function CreatePollModal({
               </button>
             </div>
 
-            <form
-              onSubmit={(e) => void handleSubmit(e)}
-              className="mt-5 space-y-4"
-            >
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
                 <div className="flex items-center justify-between">
                   <label
@@ -268,9 +275,19 @@ export function CreatePollModal({
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-xs font-medium text-red-200"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-xs font-medium text-red-200"
                 >
-                  {formError}
+                  <span className="leading-snug">{formError}</span>
+                  {isRetryableError && (
+                    <button
+                      type="button"
+                      disabled={creating}
+                      onClick={() => void submitPoll()}
+                      className="shrink-0 rounded-xl bg-[#E3A93B] px-3 py-1.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56] disabled:opacity-60"
+                    >
+                      Retry
+                    </button>
+                  )}
                 </div>
               )}
 

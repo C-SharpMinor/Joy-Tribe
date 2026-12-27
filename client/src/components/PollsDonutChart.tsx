@@ -52,12 +52,9 @@ export function PollsDonutChart({
     <section className="studio-glass-strong flex flex-col justify-between rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-            Polls Overview
-          </p>
           <h2
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1 text-xl font-bold text-[#F7F1E8] sm:text-2xl"
+            className="text-xl font-bold text-[#F7F1E8] sm:text-2xl"
           >
             Live vs. Not Live Polls
           </h2>
@@ -66,13 +63,9 @@ export function PollsDonutChart({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onSelectTab(defaultTab)}
-          className="shrink-0 rounded-full border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-3 py-1.5 text-xs font-bold text-[#E3A93B] transition hover:border-[#E3A93B]/60 hover:bg-[#E3A93B]/10"
-        >
-          Manage →
-        </button>
+        <span className="shrink-0 rounded-full border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-3 py-1.5 text-xs font-bold tabular-nums text-[#C7BCB0]">
+          {total.toLocaleString()} total
+        </span>
       </div>
 
       {/* Interactive Donut + Clickable Legend */}
@@ -120,7 +113,7 @@ export function PollsDonutChart({
               />
             )}
 
-            {/* Live slice */}
+            {/* Live slice (pure color, zero glow) */}
             {liveCount > 0 && (
               <circle
                 cx={CENTER}
@@ -133,12 +126,6 @@ export function PollsDonutChart({
                 strokeDashoffset={0}
                 strokeLinecap="butt"
                 className="cursor-pointer transition-all duration-300"
-                style={{
-                  filter:
-                    hovered === 'live'
-                      ? 'drop-shadow(0 0 10px rgba(34, 197, 94, 0.5))'
-                      : 'drop-shadow(0 0 6px rgba(34, 197, 94, 0.25))',
-                }}
                 onMouseEnter={() => setHovered('live')}
                 onMouseLeave={() => setHovered(null)}
                 onClick={() => onSelectTab('live')}
@@ -176,7 +163,7 @@ export function PollsDonutChart({
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <span className="h-3 w-3 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(34,197,94,0.75)]" />
+              <span className="h-3 w-3 rounded-full bg-emerald-500" />
               <div>
                 <p className="text-sm font-bold text-[#F7F1E8]">Live</p>
                 <p className="text-[11px] text-[#C7BCB0]">Active on air</p>

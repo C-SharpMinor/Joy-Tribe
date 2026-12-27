@@ -64,31 +64,22 @@ export function AdminTopicsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb */}
+      {/* Top Breadcrumb (kept on Topics drill-down without arrow) */}
       <div>
         <Link
           to="/admin/live"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:text-[#E3A93B]"
+          className="inline-flex items-center text-xs font-semibold text-[#C7BCB0] transition hover:text-[#E3A93B]"
         >
-          <span aria-hidden="true">←</span> Back to Dashboard
+          Back to Dashboard
         </Link>
       </div>
 
       {/* Header + Contextual Type Switcher */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p
-            className={`text-[11px] font-bold uppercase tracking-[0.22em] ${
-              isTopicRequest ? 'text-[#F07AA7]' : 'text-[#E3A93B]'
-            }`}
-          >
-            {isTopicRequest
-              ? 'Episode Topic Pitches'
-              : "Confidential Brown's Couch Stories"}
-          </p>
           <h1
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+            className="text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
           >
             {isTopicRequest ? 'Show Topic Requests' : "Brown's Couch Stories"}
           </h1>

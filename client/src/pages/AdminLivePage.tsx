@@ -109,12 +109,9 @@ export function AdminLivePage() {
       {/* Top Dashboard Greeting & Quick Pending Alert */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
-            Live Broadcast Control
-          </p>
           <h1
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+            className="text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
           >
             Studio Dashboard
           </h1>
@@ -130,9 +127,6 @@ export function AdminLivePage() {
               {pendingSubmissions.length}{' '}
               {pendingSubmissions.length === 1 ? 'message' : 'messages'}{' '}
               awaiting approval in Incoming Queue
-            </span>
-            <span aria-hidden="true" className="text-[#E3A93B]">
-              →
             </span>
           </Link>
         )}
@@ -161,12 +155,9 @@ export function AdminLivePage() {
       <section className="studio-glass-strong rounded-3xl p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F7F1E8]/12 pb-5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E04E36]">
-              On-Air Reader Feed
-            </p>
             <h2
               style={{ fontFamily: 'var(--font-display)' }}
-              className="mt-1 text-2xl font-bold text-[#F7F1E8]"
+              className="text-2xl font-bold text-[#F7F1E8]"
             >
               Live Show Messages
             </h2>
@@ -275,9 +266,9 @@ export function AdminLivePage() {
               {viewMode === 'approved' && (
                 <Link
                   to="/admin/queue"
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[#E3A93B]/45 bg-[#E3A93B]/12 px-4 py-2 text-xs font-bold text-[#E3A93B] transition hover:bg-[#E3A93B]/20"
+                  className="mt-4 inline-flex items-center rounded-xl border border-[#E3A93B]/45 bg-[#E3A93B]/12 px-4 py-2 text-xs font-bold text-[#E3A93B] transition hover:bg-[#E3A93B]/20"
                 >
-                  Open Incoming Queue →
+                  Open Incoming Queue
                 </Link>
               )}
             </div>

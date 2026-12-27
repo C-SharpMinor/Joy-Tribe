@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useAdminDesk } from '../context/adminDeskContext';
-import { changeAdminPassword } from '../lib/api';
+import { changeAdminPassword, isNetworkError } from '../lib/api';
 import { clearAdminToken } from '../lib/authStorage';
+
+const PASSWORD_NETWORK_ERROR =
+  "That didn't go through. Check your internet connection and retry";
 
 export function AdminPasswordPage() {
   const navigate = useNavigate();
@@ -13,10 +16,11 @@ export function AdminPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRetryableError, setIsRetryableError] = useState(false);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitPasswordChange = async () => {
     setError(null);
+    setIsRetryableError(false);
 
     if (!currentPassword.trim()) {
       setError('Enter your current password.');
@@ -56,34 +60,33 @@ export function AdminPasswordPage() {
         state: { message },
       });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not update password. Try again.'
-      );
+      if (isNetworkError(err)) {
+        setError(PASSWORD_NETWORK_ERROR);
+        setIsRetryableError(true);
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not update password. Try again.'
+        );
+        setIsRetryableError(false);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submitPasswordChange();
+  };
+
   return (
     <div className="mx-auto max-w-lg">
-      <div className="mb-6">
-        <Link
-          to="/admin/live"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:text-[#E3A93B]"
-        >
-          <span aria-hidden="true">←</span> Back to Dashboard
-        </Link>
-      </div>
-
       <section className="studio-glass-strong rounded-3xl p-6 shadow-[0_24px_60px_rgba(0,0,0,0.48)] sm:p-8">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E3A93B]">
-          Admin Security
-        </p>
         <h1
           style={{ fontFamily: 'var(--font-display)' }}
-          className="mt-1.5 text-2xl font-bold tracking-[-0.015em] text-[#F7F1E8] sm:text-3xl"
+          className="text-2xl font-bold tracking-[-0.015em] text-[#F7F1E8] sm:text-3xl"
         >
           Change Studio Password
         </h1>
@@ -92,7 +95,7 @@ export function AdminPasswordPage() {
           back in and verify your updated credentials.
         </p>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label
               htmlFor="current-password"
@@ -155,9 +158,19 @@ export function AdminPasswordPage() {
           {error && (
             <div
               role="alert"
-              className="rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-sm text-red-200"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-sm text-red-200"
             >
-              {error}
+              <span className="leading-snug">{error}</span>
+              {isRetryableError && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void submitPasswordChange()}
+                  className="shrink-0 rounded-xl bg-[#E3A93B] px-3.5 py-1.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56] disabled:opacity-60"
+                >
+                  Retry
+                </button>
+              )}
             </div>
           )}
 

@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { RubberBandContainer } from '../components/RubberBandContainer';
-import { loginAdmin } from '../lib/api';
+import { isNetworkError, loginAdmin } from '../lib/api';
 import { getAdminToken, setAdminToken } from '../lib/authStorage';
 
 interface LoginLocationState {
   from?: string;
   message?: string;
 }
+
+const LOGIN_NETWORK_ERROR =
+  "We couldn't connect to the studio right now. Check your internet connection";
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
@@ -21,14 +24,15 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRetryableError, setIsRetryableError] = useState(false);
 
   if (existingToken) {
     return <Navigate to={destination} replace />;
   }
 
-  const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitLogin = async () => {
     setError(null);
+    setIsRetryableError(false);
 
     if (!password.trim()) {
       setError('Enter the studio admin password.');
@@ -41,12 +45,23 @@ export function AdminLoginPage() {
       setAdminToken(token);
       navigate(destination, { replace: true });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to log in. Try again.'
-      );
+      if (isNetworkError(err)) {
+        setError(LOGIN_NETWORK_ERROR);
+        setIsRetryableError(true);
+      } else {
+        setError(
+          err instanceof Error ? err.message : 'Unable to log in. Try again.'
+        );
+        setIsRetryableError(false);
+      }
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleLoginSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submitLogin();
   };
 
   return (
@@ -79,16 +94,13 @@ export function AdminLoginPage() {
               to="/"
               className="rounded-full border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-3 py-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:border-[#E3A93B]/50 hover:text-[#F7F1E8]"
             >
-              ← Viewer View
+              Viewer View
             </Link>
           </div>
 
-          <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
-            Producer Control Center
-          </p>
           <h1
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1.5 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8]"
+            className="mt-6 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8]"
           >
             Studio Desk Sign In
           </h1>
@@ -106,10 +118,7 @@ export function AdminLoginPage() {
             </div>
           )}
 
-          <form
-            onSubmit={(e) => void handleLoginSubmit(e)}
-            className="mt-6 space-y-4"
-          >
+          <form onSubmit={handleLoginSubmit} className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="admin-password"
@@ -132,9 +141,19 @@ export function AdminLoginPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-sm text-red-200"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/35 bg-red-950/60 px-4 py-3 text-sm text-red-200"
               >
-                {error}
+                <span className="leading-snug">{error}</span>
+                {isRetryableError && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void submitLogin()}
+                    className="shrink-0 rounded-xl bg-[#E3A93B] px-3.5 py-1.5 text-xs font-extrabold text-[#110E0D] transition hover:bg-[#F0BC56] disabled:opacity-60"
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             )}
 

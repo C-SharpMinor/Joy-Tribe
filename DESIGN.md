@@ -198,18 +198,18 @@ A dual-panel interactive **Image Accordion** on desktop (`sm+`) and an inline bu
 The Producer Dashboard extends the exact same **Warm Editorial Dark Studio** design system (`#110E0D` obsidian canvas, `#1B1614` elevated studio cards, `#F7F1E8` ivory ink, `#E3A93B` gold, `#E04E36` coral, `#C92466` rose, and `#22C55E` live emerald) into a spacious, multi-page broadcast control room—eliminating the cramped 3-column squeeze of the original V1 screen.
 
 ### 7.1 Persistent Admin Shell (`AdminLayout`)
-Every authenticated admin route shares one persistent top studio navigation bar and one live SSE connection (`AdminDeskProvider`):
+Every authenticated admin route shares one persistent top studio navigation bar (`sm+`) and one live SSE connection (`AdminDeskProvider`):
 * **Brand Mark:** `tms-logo.png` (inverted ivory) linking directly to `/admin/live`.
-* **Primary Nav Links:**
+* **Primary Nav Links (`sm+`):**
   * **Dashboard** (`/admin/live`) — always 1 click away from any admin page.
   * **Incoming Queue** (`/admin/queue`) — displays a live badge count of `pending` submissions awaiting approval.
   * **Polls** (`/admin/polls`) — displays a live emerald badge of active polls.
-  * **Change Password** (`/admin/password`) — strictly available only after authentication (removed from `/admin/login`).
-* **Right Utilities:** Live SSE status indicator (`SSE Connected` / `Reconnecting`), `Viewer View ↗`, and `Log Out`.
+  * **Change Password** (`/admin/password`) — strictly available only after authentication (removed from `/admin/login`; also reachable on mobile `< sm` via a compact header lock icon button).
+* **Right Utilities:** Quiet amber `Reconnecting…` badge shown **only** when the live stream disconnects (hidden when healthy), `Viewer View` (text-only, zero arrows), and `Log Out`.
 
 ### 7.2 Central Dashboard (`/admin/live`)
-* **Top Section — Interactive Studio Charts (2-column responsive grid):**
-  1. **Polls Donut Chart (`PollsDonutChart`):** Custom accessible SVG donut comparing **Live** (`#22C55E`) vs. **Not Live** (`#5C524B` / `#E3A93B` hover highlight) poll counts with total polls centered inside the ring. Clicking the chart or a slice opens `/admin/polls` (pre-selecting `Live` or `Not Live`).
+* **Top Section — Interactive Studio Charts (2-column responsive grid, pure color fills with zero colored glows and symmetrical `{N} total` badges):**
+  1. **Polls Donut Chart (`PollsDonutChart`):** Custom accessible SVG donut comparing **Live** (`#22C55E`) vs. **Not Live** (`#655A52`) poll counts with total polls centered inside the ring. Clicking the chart or a status card opens `/admin/polls` (pre-selecting `Live` or `Not Live`).
   2. **Topics & Stories Bar Chart (`TopicsBarChart`):** Custom accessible SVG vertical bar chart comparing **Brown's Couch** (`#E3A93B`) vs. **Show Topic Requests** (`#C92466`) submission counts (rejected excluded). Clicking either bar navigates straight to `/admin/topics?type=browns_couch` or `/admin/topics?type=topic_idea`.
 * **Bottom Section — Live Show Messages (Replaces J's Reader Panel):**
   * Clean horizontal category sub-navs: **Guest Question**, **Shoutout / Birthday**, and **Hot Take**, each with live item count badges.
@@ -217,28 +217,28 @@ Every authenticated admin route shares one persistent top studio navigation bar 
 
 ### 7.3 Dedicated Polls Manager (`/admin/polls`)
 * **Header & Link-Style Creation Trigger:** Features two clear sub-navs (**Live** and **Not Live** with counts) alongside an inline link-styled `"Create new poll"` span (`role="button"`, warm gold underline on hover, intentionally light—not a heavy button).
-* **Spacious Poll Cards (2-column grid on desktop):** Each card displays status pill, question, real-time vote progress bars, primary **Go Live / Close Poll** action, and a clearly separated **Delete** control with inline 2-step confirmation (`Delete` → `Confirm Delete` / `Cancel`) to prevent accidental mid-broadcast deletion.
+* **Spacious Poll Cards (2-column grid on desktop):** Each card displays status pill, question, real-time vote progress bars, primary **Go Live / Close Poll** action, and a clearly separated **Delete** control with inline 2-step confirmation (`Delete` → `Confirm` / `Cancel`) to prevent accidental mid-broadcast deletion.
 * **Centered Create Poll Modal (`CreatePollModal`):**
   * Opens centered over a dimmed studio backdrop (`bg-black/65 backdrop-blur-xs`).
   * Collects Poll Question (`max 160 chars`) and 2–4 unique options (`max 80 chars`).
   * **Success Confirmation State:** Plays a crisp animated green SVG checkmark (`stroke-dashoffset` draw-in animation) directly above:
     > *"Poll created but not made live. Please go to the Not Live section to activate the poll."*
-  * Provides quick **"Go to Not Live"** and **"Close"** buttons.
+  * Provides clean text-only **"Go to Not Live"** and **"Close"** buttons.
 
 ### 7.4 Filtered Topics & Stories View (`/admin/topics`)
-* Driven by clicking either bar on the Dashboard Bar Chart (`?type=browns_couch` or `?type=topic_idea`), strictly scoped to that chosen submission type (with a subtle top switcher to pivot cleanly if needed).
+* Driven by clicking either bar on the Dashboard Bar Chart (`?type=browns_couch` or `?type=topic_idea`) or via the `Topics` tab in the mobile bottom dock, strictly scoped to that chosen submission type (with a top switcher and clean arrowless `Back to Dashboard` link).
 * Displays category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`) with per-category counts and spacious quote cards showing sender, location, timestamp, and status.
 
 ### 7.5 Incoming Queue (`/admin/queue`) & Authenticated Security (`/admin/password`)
-* **Incoming Queue (`/admin/queue`):** Full-width moderation workspace for `pending` viewer submissions with quick filter pills (`All`, `Live Show`, `Topics & Stories`) and 1-click **Approve**, **Mark Read**, and **Reject** actions.
+* **Incoming Queue (`/admin/queue`):** Full-width moderation workspace for `pending` viewer submissions with quick filter pills (`All`, `Live Show`, `Stories & Topics`) and 1-click **Approve**, **Mark Read**, and **Reject** actions.
 * **Change Password (`/admin/password`) & Sign-In (`/admin/login`):** `/admin/login` only authenticates admins; `/admin/password` sits behind `RequireAdminAuth` and JWT-protected `POST /api/admin/change-password`. On successful password update, the admin token is cleared and the user is redirected to `/admin/login` with a confirmation banner.
 
 ---
 
 ## 8. Tactile Micro-Interactions, Liquid Glass Dock & Surface Rules
 
-### 8.1 Zero Button Glows — Pure Color Confidence
-* **Strict Rule:** Interactive buttons must **never** carry colored drop-shadow glows (e.g., no `shadow-[0_12px_30px_rgba(227,169,59,...)]` or colored halos). Buttons rely strictly on clean solid fills, deliberate hover shifts, crisp typography, and subtle borders.
+### 8.1 Zero Button & Chart Glows — Pure Color Confidence
+* **Strict Rule:** Interactive buttons and studio charts must **never** carry colored drop-shadow glows (e.g., no `shadow-[0_12px_30px_rgba(227,169,59,...)]` or colored SVG halos). Controls rely strictly on clean solid fills, deliberate hover shifts, crisp typography, and subtle borders.
 
 ### 8.2 In-Button Submission Confirmation + Green Outward Pulse
 * Viewer submission forms (`LiveShowTab`, `TopicsTab`) must **not** render a separate bordered confirmation banner above the submit button.
@@ -253,7 +253,7 @@ Every authenticated admin route shares one persistent top studio navigation bar 
   5. Screen readers still receive confirmation via a visually hidden `aria-live="polite"` status node.
 
 ### 8.3 Blurred Icon Cross-Fade Standard (`CrossFadeIcon`)
-* **Permanent Rule for All Current & Future Icons:** Whenever a user interaction changes an icon or glyph (active ↔ inactive bottom nav icon, submit ↔ checkmark, open ↔ close indicator, accordion arrows, or any icon added in the future), it must **never** swap instantaneously.
+* **Permanent Rule for All Current & Future Icons:** Whenever a user interaction changes an icon or glyph (active ↔ inactive bottom nav icon, submit ↔ checkmark, open ↔ close indicator, or any icon added in the future), it must **never** swap instantaneously.
 * All icon swaps use `<CrossFadeIcon>` (`240ms cubic-bezier(0.22, 1, 0.36, 1)`):
   * Outgoing icon fades out while blurring slightly (`opacity: 1 → 0`, `filter: blur(0px) → blur(4px)`, `scale(1) → scale(0.86)`).
   * Incoming icon fades in simultaneously while sharpening (`opacity: 0 → 1`, `filter: blur(4px) → blur(0px)`, `scale(0.86) → scale(1)`).
@@ -268,18 +268,18 @@ Every authenticated admin route shares one persistent top studio navigation bar 
 ### 8.5 Apple Liquid Glass Draggable Bottom Menu (Mobile `< sm`)
 * On mobile viewports (`< 640px`), the top navigation bar is removed across **both Viewer and Admin** views and replaced by a persistent floating **Apple Liquid Glass** bottom dock (`LiquidGlassBottomNav`) mounted inside shared layouts (`ViewerLayout` and `AdminLayout`) so the lens bubble stays mounted across route transitions and **glides smoothly on taps as well as drags**:
   * **Viewer Tabs (3 stops):** `Live Polls` (Home `/` / scrolls smoothly to `#live-polls`), `Live Show` (`/live-show`), `Request A Topic` (`/browns-couch`).
-  * **Admin Tabs (4 stops):** `Dashboard` (`/admin/live`), `Queue` (`/admin/queue`, with live badge), `Polls` (`/admin/polls`, with live count badge), `Security` (`/admin/password`).
-* **Surface & Legibility:** Frosted translucent capsule (`rgba(28, 24, 22, 0.54)`, `backdrop-filter: blur(26px) saturate(190%)`, specular inner top highlight, delicate glass rim) with crisp light ivory/white text (`#F7F1E8` / `#FFFFFF`) for high contrast against dark studio backdrops.
+  * **Admin Tabs (4 stops):** `Dashboard` (`/admin/live`), `Queue` (`/admin/queue`, with live badge), `Polls` (`/admin/polls`, with live count badge), `Topics` (`/admin/topics`). Password rotation remains 1-tap reachable via the compact lock button in the mobile Admin header.
+* **Surface & Legibility:** Frosted translucent capsule with crisp light ivory/white text (`#F7F1E8` / `#FFFFFF`) for high contrast against dark studio backdrops.
 * **Tap + Drag Physics & Optical Text Refraction:**
   * Tapping any nav item glides the active Liquid Glass lens bubble smoothly across the bar to that slot (`cubic-bezier(0.22, 1, 0.36, 1)`).
   * Pressing and **dragging** horizontally smoothly slides the glass bubble with the user's finger/cursor (with subtle lens stretch while dragging and edge clamping), snapping to the nearest nav item and navigating upon release.
-  * **Optical Refraction Layer:** Inside the moving glass bubble sits a synchronized, `overflow-hidden` mirror track counter-translated by `-bubbleX` that renders pure bright `#FFFFFF` labels and icons scaled slightly (`scale(1.07)`) with subtle optical sheen—so even mid-drag or mid-tap glide, the exact portion of text inside the curved glass bubble magnifies, brightens, and refracts just like Apple's Liquid Glass UI.
+  * **Optical Refraction Layer:** Inside the moving glass bubble sits a synchronized, `overflow-hidden` mirror track counter-translated by `-bubbleX` that renders pure bright `#FFFFFF` labels and icons scaled slightly (`scale(1.06)`) so the exact portion of text inside the curved glass bubble magnifies, brightens, and refracts cleanly.
 
-### 8.6 Friendly Network Error & Retry States
-* Raw browser exceptions (such as `TypeError: Failed to fetch`) must never surface directly to viewers.
-* **Initial Polls Load Failure:** `"We couldn't connect to the studio right now. Check your internet connection"` + **Try Again** button.
+### 8.6 Friendly Network Error & Retry States (Viewer & Admin)
+* Raw browser exceptions (such as `TypeError: Failed to fetch`) must never surface directly to viewers or producers.
+* **Viewer & Admin Connection / Initial Load Failures:** `"We couldn't connect to the studio right now. Check your internet connection"` + **Try Again / Retry** button.
 * **Vote Submission Network Failure (polls already loaded):** `"Your vote didn't go through. Check your internet connection and tap to retry"` + **Retry** button that directly retries the exact failed vote option.
-* **Form Submission Network Failure (Live Show, Brown's Couch, Topic Request):** `"That didn't go through. Check your internet connection and retry"` + clear retry action.
+* **Form & Admin Action Network Failures (Live Show, Brown's Couch, Topic Request, Poll Create/Toggle/Delete, Moderation, Password Change):** `"That didn't go through. Check your internet connection and retry"` + clear retry action.
 
 
 

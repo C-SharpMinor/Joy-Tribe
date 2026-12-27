@@ -10,24 +10,33 @@ import { RubberBandContainer } from './RubberBandContainer';
 function AdminShell() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { pendingSubmissions, polls, isStreamLive, error, reload, logout } =
-    useAdminDesk();
+  const {
+    pendingSubmissions,
+    polls,
+    loading,
+    isStreamLive,
+    error,
+    reload,
+    logout,
+  } = useAdminDesk();
 
   const livePollsCount = polls.filter((poll) => poll.isActive).length;
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] ${
+    `inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] md:px-3.5 ${
       isActive
         ? 'bg-[#E3A93B]/18 text-[#F7F1E8] ring-1 ring-[#E3A93B]/55'
         : 'text-[#C7BCB0] hover:bg-[#F7F1E8]/8 hover:text-[#F7F1E8]'
     }`;
 
+  const isPasswordRoute = location.pathname.startsWith('/admin/password');
+
   const activeMobileId = location.pathname.startsWith('/admin/queue')
     ? 'queue'
     : location.pathname.startsWith('/admin/polls')
       ? 'polls'
-      : location.pathname.startsWith('/admin/password')
-        ? 'password'
+      : location.pathname.startsWith('/admin/topics')
+        ? 'topics'
         : 'live';
 
   const adminMobileItems: LiquidNavItem[] = [
@@ -142,8 +151,8 @@ function AdminShell() {
       ),
     },
     {
-      id: 'password',
-      label: 'Security',
+      id: 'topics',
+      label: 'Topics',
       icon: (
         <svg
           width="19"
@@ -155,8 +164,7 @@ function AdminShell() {
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <rect x="5" y="11" width="14" height="9" rx="2.5" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          <path d="M20 12c0 4-3.6 7-8 7a9 9 0 0 1-3.5-.7L4 20l1.3-3.6A6.8 6.8 0 0 1 4 12c0-4 3.6-7 8-7s8 3 8 7Z" />
         </svg>
       ),
       activeIcon: (
@@ -166,12 +174,11 @@ function AdminShell() {
           viewBox="0 0 24 24"
           fill="currentColor"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="1.4"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <rect x="5" y="11" width="14" height="9" rx="2.5" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" strokeWidth="2.1" />
+          <path d="M20 12c0 4-3.6 7-8 7a9 9 0 0 1-3.5-.7L4 20l1.3-3.6A6.8 6.8 0 0 1 4 12c0-4 3.6-7 8-7s8 3 8 7Z" />
         </svg>
       ),
     },
@@ -181,7 +188,7 @@ function AdminShell() {
     if (id === 'live') navigate('/admin/live');
     else if (id === 'queue') navigate('/admin/queue');
     else if (id === 'polls') navigate('/admin/polls');
-    else if (id === 'password') navigate('/admin/password');
+    else if (id === 'topics') navigate('/admin/topics');
   };
 
   return (
@@ -196,10 +203,10 @@ function AdminShell() {
         }}
       />
 
-      {/* Desktop Persistent Studio Control Bar (Nav links desktop-only; mobile uses Liquid Glass bottom dock) */}
+      {/* Persistent Studio Control Bar (Nav links desktop-only; mobile uses Liquid Glass bottom dock) */}
       <header className="sticky top-0 z-30 border-b border-[#F7F1E8]/12 bg-[#110E0D]/92 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          {/* Left: Brand Logo -> Central Dashboard (/admin/live) + SSE Status */}
+          {/* Left: Brand Logo -> Central Dashboard (/admin/live) + Offline Reconnect Notice Only */}
           <div className="flex items-center gap-3">
             <Link
               to="/admin/live"
@@ -218,22 +225,15 @@ function AdminShell() {
               </span>
             </Link>
 
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                isStreamLive
-                  ? 'border-emerald-500/30 bg-emerald-950/60 text-emerald-300'
-                  : 'border-[#E3A93B]/35 bg-[#E3A93B]/10 text-[#E3A93B]'
-              }`}
-            >
+            {!loading && !isStreamLive && (
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isStreamLive ? 'animate-pulse bg-emerald-400' : 'bg-[#E3A93B]'
-                }`}
-              />
-              <span className="hidden md:inline">
-                {isStreamLive ? 'SSE Live' : 'Reconnecting'}
+                role="status"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E3A93B]/35 bg-[#E3A93B]/10 px-2.5 py-1 text-[11px] font-semibold text-[#E3A93B]"
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E3A93B]" />
+                <span>Reconnecting…</span>
               </span>
-            </span>
+            )}
           </div>
 
           {/* Center: Primary Admin Navigation (Desktop sm+) */}
@@ -268,15 +268,40 @@ function AdminShell() {
             </NavLink>
           </nav>
 
-          {/* Right: Viewer Shortcut & Log Out */}
+          {/* Right: Mobile Password Shortcut, Viewer Shortcut & Log Out */}
           <div className="flex items-center gap-2">
+            <Link
+              to="/admin/password"
+              aria-label="Change Password"
+              title="Change Password"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition sm:hidden ${
+                isPasswordRoute
+                  ? 'border-[#E3A93B]/60 bg-[#E3A93B]/18 text-[#E3A93B]'
+                  : 'border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] text-[#C7BCB0] hover:border-[#F7F1E8]/30 hover:text-[#F7F1E8]'
+              }`}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="5" y="11" width="14" height="9" rx="2.5" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </Link>
             <Link
               to="/"
               target="_blank"
               rel="noreferrer"
               className="rounded-xl border border-[#F7F1E8]/14 bg-[#F7F1E8]/[0.04] px-3 py-2 text-xs font-semibold text-[#C7BCB0] transition hover:border-[#F7F1E8]/30 hover:text-[#F7F1E8]"
             >
-              Viewer View ↗
+              Viewer View
             </Link>
             <button
               type="button"
