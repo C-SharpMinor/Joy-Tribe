@@ -213,7 +213,7 @@ function AdminShell() {
                 height={182}
                 className="h-8 w-auto object-contain brightness-0 invert transition-transform duration-200 group-hover:scale-[1.03] sm:h-9"
               />
-              <span className="hidden border-l border-[#F7F1E8]/20 pl-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#E3A93B] sm:inline-block">
+              <span className="hidden border-l border-[#F7F1E8]/20 pl-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#E3A93B] lg:inline-block">
                 Producer Desk
               </span>
             </Link>
@@ -230,16 +230,16 @@ function AdminShell() {
                   isStreamLive ? 'animate-pulse bg-emerald-400' : 'bg-[#E3A93B]'
                 }`}
               />
-              <span className="hidden sm:inline">
+              <span className="hidden md:inline">
                 {isStreamLive ? 'SSE Live' : 'Reconnecting'}
               </span>
             </span>
           </div>
 
-          {/* Center: Primary Admin Navigation (Desktop md+) */}
+          {/* Center: Primary Admin Navigation (Desktop sm+) */}
           <nav
             aria-label="Producer navigation"
-            className="hidden items-center gap-1.5 md:flex"
+            className="hidden items-center gap-1 sm:flex md:gap-1.5"
           >
             <NavLink to="/admin/live" end className={navLinkClass}>
               Dashboard
@@ -291,7 +291,7 @@ function AdminShell() {
 
       {/* Rubber-Banded Scrollable Admin Workspace */}
       <RubberBandContainer className="relative z-10 flex-1">
-        <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-10 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-8">
           {error && (
             <div
               role="alert"

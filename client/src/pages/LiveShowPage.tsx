@@ -47,7 +47,7 @@ export function LiveShowPage() {
         <img
           src="/images/live-show-bg.webp"
           alt=""
-          className="h-full w-[64%] object-cover object-[50%_18%] brightness-[0.84]"
+          className="h-full w-[64%] object-cover object-[50%_18%] brightness-[1]"
         />
         <div
           className="absolute inset-0"
@@ -68,18 +68,14 @@ export function LiveShowPage() {
 
       {/* Rubber-Banded Scrollable Form Flow (background stays fixed behind it) */}
       <RubberBandContainer className="relative z-10 flex flex-1 flex-col">
-        <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 pt-44 pb-28 sm:px-6 sm:pt-52 md:pb-12 lg:px-8 lg:py-10">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 pt-10 pb-28 sm:px-6 sm:pt-12 sm:pb-12 lg:px-8 lg:py-10">
           <div className="grid w-full grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:items-center">
             {/* Desktop Editorial Left Caption over Morayo's Portrait */}
-            <div className="hidden lg:col-span-5 lg:flex lg:min-h-[540px] lg:flex-col lg:justify-end lg:pb-4">
-              <div className="max-w-sm">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#E04E36]/45 bg-[#110E0D]/60 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#F48A77] backdrop-blur-md">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#E04E36]" />
-                  Mon–Thu · 11:00 AM WAT
-                </span>
+            <div className="hidden lg:col-span-5 lg:flex lg:min-h-[540px] lg:flex-col  lg:pb-4">
+              <div className="max-w-sm">                
                 <p
                   style={{ fontFamily: 'var(--font-display)' }}
-                  className="mt-4 text-3xl font-bold leading-tight text-[#F7F1E8] drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]"
+                  className="text-3xl font-bold leading-tight text-[#F7F1E8] drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]"
                 >
                   Your voice, live on the studio floor.
                 </p>
@@ -96,7 +92,7 @@ export function LiveShowPage() {
                 <LiveShowTab />
               </div>
 
-              <div className="mt-5 hidden items-center justify-between px-1 text-xs text-[#C7BCB0] md:flex">
+              <div className="mt-5 hidden items-center justify-between px-1 text-xs text-[#C7BCB0] sm:flex">
                 <Link
                   to="/"
                   className="inline-flex items-center font-semibold transition hover:text-[#E3A93B]"

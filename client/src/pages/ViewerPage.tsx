@@ -244,7 +244,7 @@ export function ViewerPage() {
         </main>
 
         {/* Subtle Show Broadcast Footer */}
-        <footer className="border-t border-[#F7F1E8]/10 bg-[#0D0A09] px-4 pt-8 pb-28 text-center text-xs text-[#8F847A] md:pb-8">
+        <footer className="border-t border-[#F7F1E8]/10 bg-[#0D0A09] px-4 pt-8 pb-28 text-center text-xs text-[#8F847A] sm:pb-8">
           <div className="mx-auto max-w-4xl space-y-1.5">
             <p className="font-semibold text-[#C7BCB0]">
               The Morayo Show · Joy Tribe
