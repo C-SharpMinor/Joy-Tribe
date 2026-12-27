@@ -57,11 +57,11 @@ Loaded via Google Fonts in `client/index.html` with `display=swap`:
   * Poll vote counts and percentages always use `font-variant-numeric: tabular-nums`.
 
 ### Type Scale
-| Element | Mobile (`<768px`) | Desktop (`>=768px`) | Font |
+| Element | Mobile (`<640px` / `< sm`) | Desktop (`>=640px` / `sm+`) | Font |
 | :--- | :--- | :--- | :--- |
-| Hero Display Title | `2.1rem` (`34px`) | `3.5rem` (`56px`) | Playfair Display 700 |
+| Hero Display Title | `1.9rem` (`30px`) | `1.95rem–3.3rem` (`31–53px`) | Playfair Display 700 |
 | Section Heading (`Live Polls`, Page `<h1>`) | `1.65rem` (`26px`) | `2.25rem` (`36px`) | Playfair Display 700 |
-| Hero Nav Button Label | `0.95rem` (`15px`) | `1.1rem` (`18px`) | Plus Jakarta Sans 700 |
+| Hero Nav Button Label | `0.95rem` (`15px`) | `1rem` (`16px`) | Plus Jakarta Sans 700 |
 | Body / Form Input | `0.9375rem` (`15px`) | `0.9375rem` (`15px`) | Plus Jakarta Sans 400/500 |
 | Eyebrow / Micro-label | `0.7rem` (`11px`, `+0.14em` tracking, uppercase) | `0.75rem` (`12px`) | Plus Jakarta Sans 700 |
 
@@ -118,40 +118,39 @@ Z-30 (Chrome):      Minimal top header (TMS logo top-left, Live SSE dot + ? Tour
 * **Interactive Depth:**
   * Desktop pointer movement applies subtle inverse parallax (`±8px` on Morayo cutout, `±3px` on buttons) via lightweight `requestAnimationFrame` / CSS custom properties.
   * Hovering Button 1 gently slides it further out (`translateX(+8px)`) from behind her shoulder with a warm gold accent bar.
-* **Responsive Behavior:**
-  * **Desktop / Tablet (`md+`):** Exact sketch composition—Morayo anchored center-left/bottom-left (`h-[84dvh]`), 3 generous glass-and-gold staggered cards stepping diagonally down-right from behind her shoulder.
-  * **Mobile (`<768px`):** Morayo anchored bottom-left (`-left-6`, `w-[74vw] max-w-[320px]`), editorial title cleanly above her, and the 3 staggered pills emerging from behind her right arm/chair edge along the right half (`w-[62vw] min-w-[205px]`, `min-h-[52px]`), keeping every button clearly readable and thumb-tappable while preserving the exact "tucked behind Morayo" depth overlap on Button 1.
+* **Responsive Behavior (Single DOM Tree via CSS Grid + `sm:contents` so Onboarding Tour IDs stay unique):**
+  * **Desktop (`sm+` / `>= 640px`):** Balanced **2-column split hero** (`min-h-dvh`)—Morayo's cutout scales prominently (`h-[78dvh]` to `h-[86dvh]`) to anchor the entire left column, while the right column vertically centers a left-aligned headline, subcopy, and all three compact navigation cards (`Live Polls`, `Live Show`, `Request A Topic`) stacked cleanly with zero overlap so every button fits above the fold (even on 720px-tall laptops or half-screen desktop windows). Desktop omits the `"JOY TRIBE"` eyebrow.
+  * **Mobile (`< 640px` / `< sm`):** Intro copy (`JOY TRIBE` eyebrow, headline, subcopy) sits cleanly at top, while Morayo's cutout (`w-[212px]`, soft bottom fade mask) and the 3 staggered depth buttons sit **vertically centered** in the open canvas between the subcopy and the Liquid Glass bottom dock—preserving the shoulder depth tuck on Button 1 while keeping every label (`Live Polls`, `Live Show`, `Request A Topic`) 100% legible.
 * **Actions:**
   * **Live Polls:** Smooth-scrolls (`scrollIntoView({ behavior: 'smooth' })`) to `#live-polls` directly below the hero. Displays live active poll count badge when `polls.length > 0`.
   * **Live Show:** Navigates to `/live-show`.
-  * **Brown's Couch:** Navigates to `/browns-couch`.
+  * **Request A Topic:** Navigates to `/browns-couch`.
 
 #### Section B: Live Polls (`#live-polls`)
 * Anchored directly below the `min-h-dvh` hero on `#110E0D` with a soft warm transition gradient.
-* Sticky compact `ViewerHeader` activates once the user scrolls past the hero, giving instant 1-tap jumps to `Live Show`, `Brown's Couch`, or `Top`.
+* Sticky compact `ViewerHeader` activates once the user scrolls past the hero (`sm+`), giving instant 1-tap jumps to `Live Show`, `Request A Topic`, or `Live Polls`.
 * Poll cards use frosted studio glass (`--color-studio-glass-strong`), warm gold option hover states, smooth animated gold percentage bars (`duration-500 ease-out`), and high-contrast `"Your vote"` pill.
 
 ---
 
 ### 5.3 Live Show Page (`/live-show`)
-* **Background:** Full-viewport `live-show-bg.webp` (Morayo in royal coral Benin beads).
+* **Background:** Full-viewport fixed `live-show-bg.webp` (Morayo in royal coral Benin beads) placed outside `RubberBandContainer` so edge pulls never expose black gaps.
 * **Composition:**
-  * **Mobile:** Portrait photo pinned `object-top` across the top `~36dvh` with a seamless bottom-to-top dark obsidian gradient scrim melting into the frosted glass submission form below.
-  * **Desktop (`lg+`):** Editorial split canvas—left `46%` showcases Morayo cleanly framed with subtle studio vignette; right `54%` houses the frosted glass `LiveShowTab` form card (`max-w-lg`) centered vertically.
-* **Color Accent:** Benin Coral (`#E04E36`) active type pills (`Guest Question`, `Shoutout / Birthday`, `Hot Take`), warm gold submit CTA, clean `Stay Anonymous` switch.
-* **Navigation:** Persistent `ViewerHeader` with `← Home` / quick links to `Live Polls` (`/#live-polls`) and `Brown's Couch` (`/browns-couch`).
+  * **Mobile (`< sm`):** Fixed vivid portrait (`brightness-[0.82]` + soft gradient veil) with scrollable frosted glass `LiveShowTab` cleanly framed above the bottom dock.
+  * **Desktop (`lg+`):** Editorial split canvas—left column showcases Morayo (`brightness-[1]`) with top-aligned editorial caption; right column houses the frosted glass `LiveShowTab` form card (`max-w-xl`).
+* **Color Accent:** Benin Coral (`#E04E36`) active type pills (`Guest Question`, `Shoutout / Birthday`, `Hot Take`), clean `Stay Anonymous` switch, text-only submit CTA with in-button green confirmation pulse.
 
 ---
 
-### 5.4 Brown's Couch & Show Topic Request Page (`/browns-couch`) — Image Accordion
-A dual-panel interactive **Image Accordion** where both sub-options share the same submission form (`TopicsTab`), while smoothly transforming the studio environment behind them.
+### 5.4 Request A Topic (`/browns-couch`) — Brown's Couch & Show Topic Request
+A dual-panel interactive **Image Accordion** on desktop (`sm+`) and an inline button-originated flow on mobile (`< sm`), where both sub-options share `TopicsTab` while transforming the studio environment behind them.
 
-#### Desktop (`md+`) — Horizontal Image Accordion
-* Full-height (`min-h-[calc(100dvh-64px)]`) flex container with two panels (`transition-[flex-grow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]`):
-  * **Active Panel (`flex-[5]` / ~82–84% width):** Full background image (`browns-couch-bg.webp` or `topic-request-bg.webp`) with directional dark gradient scrim + centered frosted glass form card (`max-w-xl`).
-  * **Collapsed Panel (`flex-[0.85]` / `min-w-[84px] max-w-[130px]`):** Dimmed preview slice of the other photo (`brightness-50 hover:brightness-75`), subtle vertical border separator, rotated editorial title (`BROWN'S COUCH STORY` or `SHOW TOPIC REQUEST`), and a subtle `"Switch →"` indicator. Clicking anywhere on the collapsed rail smoothly eases it open while sliding the previous panel to the opposite side!
+#### Desktop (`sm+` / `>= 640px`) — Vivid Horizontal Image Accordion
+* Full-height (`min-h-[calc(100dvh-64px)]`) flex container with two panels (`transition-[flex-grow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]`):
+  * **Active Panel (`flex-[5.5]`):** Vivid background photo (`brightness-[0.86]`, matching mobile visibility with a soft `0.34 → 0.20 → 0.46` obsidian veil) + a **cleanly centered** frosted glass form card (`max-w-xl`) with no redundant top eyebrows or switch buttons.
+  * **Collapsed Panel (`flex-[0.9]` / `min-w-[78px] max-w-[104px] md:min-w-[96px] md:max-w-[148px]`):** Bright, inviting preview slice (`brightness-[0.68]`), vertical editorial title (`Brown's Couch Story` or `Show Topic Request`), and text-only `Open` pill. Clicking anywhere on the collapsed rail smoothly eases it open while sliding the previous panel to the opposite side.
 
-#### Mobile (`<768px`) — Inline Button-Originated Form Flow (No Accordion)
+#### Mobile (`< 640px` / `< sm`) — Inline Button-Originated Form Flow (No Accordion)
 * On mobile, the image accordion is removed completely in favor of a calm, seamless page flow (nav label: **`Request A Topic`**):
   * **Background Photography:** Fixed full-viewport backdrop (`fixed inset-0`) outside `RubberBandContainer` so edge pulls never expose black space. Shows lightly darkened `browns-couch-bg.webp` initially (`brightness-[0.82]` + soft `rgba(17,14,13,0.38/0.22/0.5)` veil), cross-fading smoothly (`500ms`) to `topic-request-bg.webp` when **Show Topic Request** is opened—and **keeping** `topic-request-bg.webp` on screen behind the idle prompt when Show Topic Request is minimized.
   * **Top Side-by-Side Controls:** Two clean text-only buttons sit side by side at the top (`Brown's Couch` on the left, `Show Topic Request` on the right — zero arrow icons).
@@ -160,8 +159,8 @@ A dual-panel interactive **Image Accordion** where both sub-options share the sa
     * Sub-copy (`<p>`): *"Click the Brown's couch or Show Topic button"*
   * **Sequential Shrink-Then-Expand Micro-Animation:**
     * Tapping a button grows its form smoothly out from that button's horizontal anchor (`transform-origin: top left` for Brown's Couch, `top right` for Show Topic Request, `360ms`) inline in the page flow.
-    * Tapping the active button again shrinks the form visibly and gracefully back into the button (`460ms` ease-in curve so the retraction movement is clearly seen) and restores the default statement.
-    * Tapping the other button while one form is open **first eases the open form back into its origin button (`460ms`)**, then expands the newly chosen form out from the other button (`360ms`).
+    * Tapping the active button again shrinks the form smoothly back into the button and restores the default statement.
+    * Tapping the other button while one form is open **first eases the open form back into its origin button**, then expands the newly chosen form out from the other button (`360ms`).
 
 #### Contextual Form Harmony
 * **Brown's Couch Story (`type = "browns_couch"`):** Warm gold/amber accent (`#E3A93B`), `Stay Anonymous` defaults **ON** for privacy.
@@ -266,8 +265,8 @@ Every authenticated admin route shares one persistent top studio navigation bar 
   * Smooth spring snap-back (`460ms cubic-bezier(0.22, 1, 0.36, 1)`) on release.
   * Fixed overlays (`SplashScreen`, `LiquidGlassBottomNav`, `OnboardingTour`, `CreatePollModal`) live **outside** the rubber-banded transform container so `position: fixed` anchoring never shifts.
 
-### 8.5 Apple Liquid Glass Draggable Bottom Menu (Mobile `< md`)
-* On mobile viewports (`< 768px`), the top navigation bar is removed across **both Viewer and Admin** views and replaced by a persistent floating **Apple Liquid Glass** bottom dock (`LiquidGlassBottomNav`) mounted inside shared layouts (`ViewerLayout` and `AdminLayout`) so the lens bubble stays mounted across route transitions and **glides smoothly on taps as well as drags**:
+### 8.5 Apple Liquid Glass Draggable Bottom Menu (Mobile `< sm`)
+* On mobile viewports (`< 640px`), the top navigation bar is removed across **both Viewer and Admin** views and replaced by a persistent floating **Apple Liquid Glass** bottom dock (`LiquidGlassBottomNav`) mounted inside shared layouts (`ViewerLayout` and `AdminLayout`) so the lens bubble stays mounted across route transitions and **glides smoothly on taps as well as drags**:
   * **Viewer Tabs (3 stops):** `Live Polls` (Home `/` / scrolls smoothly to `#live-polls`), `Live Show` (`/live-show`), `Request A Topic` (`/browns-couch`).
   * **Admin Tabs (4 stops):** `Dashboard` (`/admin/live`), `Queue` (`/admin/queue`, with live badge), `Polls` (`/admin/polls`, with live count badge), `Security` (`/admin/password`).
 * **Surface & Legibility:** Frosted translucent capsule (`rgba(28, 24, 22, 0.54)`, `backdrop-filter: blur(26px) saturate(190%)`, specular inner top highlight, delicate glass rim) with crisp light ivory/white text (`#F7F1E8` / `#FFFFFF`) for high contrast against dark studio backdrops.

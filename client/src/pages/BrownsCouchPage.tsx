@@ -7,7 +7,6 @@ import type { AsyncSubmissionType } from '../types/joyTribe';
 
 interface AccordionPanelConfig {
   id: AsyncSubmissionType;
-  eyebrow: string;
   title: string;
   imageSrc: string;
   imageAlt: string;
@@ -20,7 +19,6 @@ interface AccordionPanelConfig {
 const ACCORDION_PANELS: AccordionPanelConfig[] = [
   {
     id: 'browns_couch',
-    eyebrow: '01 · Personal Stories',
     title: "Brown's Couch Story",
     imageSrc: '/images/browns-couch-bg.webp',
     imageAlt: "Morayo and guest in deep conversation on Brown's Couch",
@@ -31,7 +29,6 @@ const ACCORDION_PANELS: AccordionPanelConfig[] = [
   },
   {
     id: 'topic_idea',
-    eyebrow: '02 · Episode Pitches',
     title: 'Show Topic Request',
     imageSrc: '/images/topic-request-bg.webp',
     imageAlt: 'Morayo Afolabi-Brown on set of The Morayo Show',
@@ -137,13 +134,13 @@ export function BrownsCouchPage() {
       <ViewerHeader activeSection="browns-couch" variant="sticky-solid" />
 
       {/* ============================================================
-          MOBILE VIEW (< md): No Image Accordion.
+          MOBILE VIEW (< sm): No Image Accordion.
           Lightly darkened clearly visible fixed background photos + top text-only
           side-by-side buttons + idle statement + smooth sequential inline shrink/expand form.
          ============================================================ */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden md:hidden"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden sm:hidden"
       >
         <img
           src="/images/browns-couch-bg.webp"
@@ -169,7 +166,7 @@ export function BrownsCouchPage() {
         <div className="studio-grain absolute inset-0" />
       </div>
 
-      <RubberBandContainer className="relative z-10 flex flex-1 flex-col md:hidden">
+      <RubberBandContainer className="relative z-10 flex flex-1 flex-col sm:hidden">
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-6 pb-28">
           {/* Top Side-by-Side Text-Only Trigger Buttons */}
           <div className="grid grid-cols-2 gap-3">
@@ -217,7 +214,7 @@ export function BrownsCouchPage() {
             </div>
           )}
 
-          {/* Inline Growing/Shrinking Form (360ms crisp grow; 460ms smooth ease-in shrink) */}
+          {/* Inline Growing/Shrinking Form */}
           {mobileForm !== null && (
             <div
               className={`mt-4 grid transition-[grid-template-rows] ${
@@ -228,7 +225,7 @@ export function BrownsCouchPage() {
             >
               <div className="overflow-hidden">
                 <div
-                  className={`transition-[scale, opacity] ${
+                  className={`transition-[transform,opacity] ${
                     mobileForm === 'browns_couch'
                       ? 'origin-top-left'
                       : 'origin-top-right'
@@ -252,16 +249,17 @@ export function BrownsCouchPage() {
       </RubberBandContainer>
 
       {/* ============================================================
-          DESKTOP VIEW (md+): Dual-Panel Interactive Horizontal Image Accordion
+          DESKTOP VIEW (sm+): Dual-Panel Interactive Horizontal Image Accordion
+          Vivid photography matching mobile visibility + cleanly centered form.
          ============================================================ */}
-      <RubberBandContainer className="hidden flex-1 md:flex md:flex-col">
+      <RubberBandContainer className="hidden flex-1 sm:flex sm:flex-col">
         <h1 className="sr-only">
           Request A Topic — Brown&apos;s Couch Stories and Show Topic Requests
         </h1>
 
         <main
           aria-label="Brown's Couch and Show Topic Request selector"
-          className="flex flex-1 md:min-h-[calc(100dvh-64px)] md:flex-row md:overflow-hidden"
+          className="flex flex-1 sm:min-h-[calc(100dvh-64px)] sm:flex-row sm:overflow-hidden"
         >
           {ACCORDION_PANELS.map((panel, index) => {
             const isActive = activePanel === panel.id;
@@ -277,10 +275,10 @@ export function BrownsCouchPage() {
                 } ${
                   isActive
                     ? 'flex-[5.5] min-w-0'
-                    : 'flex-[0.9] min-w-[96px] max-w-[148px]'
+                    : 'flex-[0.9] min-w-[78px] max-w-[104px] md:min-w-[96px] md:max-w-[148px]'
                 }`}
               >
-                {/* Full-Bleed Backdrop Photograph */}
+                {/* Full-Bleed Vivid Backdrop Photograph (matches mobile brightness) */}
                 <img
                   src={panel.imageSrc}
                   alt={panel.imageAlt}
@@ -288,19 +286,19 @@ export function BrownsCouchPage() {
                     panel.imagePositionClass
                   } ${
                     isActive
-                      ? 'scale-100 brightness-[0.72]'
-                      : 'scale-110 brightness-[0.42]'
+                      ? 'scale-100 brightness-[0.86]'
+                      : 'scale-110 brightness-[0.68]'
                   }`}
                 />
 
-                {/* Directional Studio Scrim */}
+                {/* Soft Studio Scrim (matching mobile vividness while preserving form contrast) */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 transition-opacity duration-500"
                   style={{
                     background: isActive
-                      ? 'linear-gradient(180deg, rgba(17,14,13,0.42) 0%, rgba(17,14,13,0.68) 48%, rgba(17,14,13,0.9) 100%)'
-                      : 'linear-gradient(180deg, rgba(17,14,13,0.45) 0%, rgba(17,14,13,0.72) 100%)',
+                      ? 'linear-gradient(180deg, rgba(17,14,13,0.34) 0%, rgba(17,14,13,0.2) 45%, rgba(17,14,13,0.46) 100%)'
+                      : 'linear-gradient(180deg, rgba(17,14,13,0.28) 0%, rgba(17,14,13,0.52) 100%)',
                   }}
                 />
                 <div
@@ -316,7 +314,7 @@ export function BrownsCouchPage() {
                     aria-expanded={false}
                     aria-controls={`accordion-panel-${panel.id}`}
                     onClick={() => setActivePanel(panel.id)}
-                    className="group relative z-10 flex h-full w-full cursor-pointer flex-col items-center justify-between px-3 py-8 text-center transition-colors duration-300 hover:bg-[#110E0D]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E3A93B]"
+                    className="group relative z-10 flex h-full w-full cursor-pointer flex-col items-center justify-between px-3 py-8 text-center transition-colors duration-300 hover:bg-[#110E0D]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E3A93B]"
                   >
                     <span
                       className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md ${panel.badgeClasses}`}
@@ -331,60 +329,27 @@ export function BrownsCouchPage() {
                     <div className="flex flex-1 items-center justify-center">
                       <span
                         style={{ fontFamily: 'var(--font-display)' }}
-                        className="writing-vertical-rl rotate-180 overflow-visible text-clip whitespace-normal text-2xl font-bold tracking-[0.04em] text-[#F7F1E8] transition-colors group-hover:text-white"
+                        className="writing-vertical-rl rotate-180 overflow-visible text-clip whitespace-normal text-xl font-bold tracking-[0.04em] text-[#F7F1E8] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] transition-colors group-hover:text-white md:text-2xl"
                       >
                         {panel.title}
                       </span>
                     </div>
 
-                    <span className="rounded-full border border-[#F7F1E8]/25 bg-[#110E0D]/60 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F7F1E8] backdrop-blur-md transition group-hover:border-[#E3A93B]">
+                    <span className="rounded-full border border-[#F7F1E8]/28 bg-[#110E0D]/60 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F7F1E8] backdrop-blur-md transition group-hover:border-[#E3A93B]">
                       Open
                     </span>
                   </button>
                 )}
 
-                {/* ACTIVE STATE: Full Photo Environment + Frosted Glass Form */}
+                {/* ACTIVE STATE: Vivid Full Photo Environment + Centered Frosted Glass Form */}
                 {isActive && (
-                  <div className="relative z-10 flex h-full w-full flex-col justify-between px-8 py-10 lg:px-12">
-                    <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
-                      <span
-                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] backdrop-blur-md ${panel.badgeClasses}`}
-                      >
-                        {panel.eyebrow}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActivePanel(
-                            panel.id === 'browns_couch'
-                              ? 'topic_idea'
-                              : 'browns_couch'
-                          )
-                        }
-                        className="inline-flex items-center rounded-full border border-[#F7F1E8]/18 bg-[#110E0D]/65 px-3.5 py-1.5 text-xs font-semibold text-[#F7F1E8] backdrop-blur-md transition hover:border-[#E3A93B]/60 hover:text-[#E3A93B]"
-                      >
-                        Switch to{' '}
-                        {panel.id === 'browns_couch'
-                          ? 'Topic Request'
-                          : "Brown's Couch"}
-                      </button>
-                    </div>
-
-                    <div className="mx-auto my-auto w-full max-w-5xl py-8">
-                      <div
-                        className={`animate-studio-fade-up w-full max-w-xl ${
-                          panel.id === 'topic_idea'
-                            ? 'mx-auto lg:ml-auto lg:mr-0'
-                            : 'mx-auto'
-                        }`}
-                      >
-                        <TopicsTab
-                          selectedType={panel.id}
-                          accent={panel.accent}
-                          variant="card"
-                        />
-                      </div>
+                  <div className="relative z-10 flex h-full w-full items-center justify-center px-5 py-8 md:px-8 lg:px-12">
+                    <div className="animate-studio-fade-up mx-auto w-full max-w-xl">
+                      <TopicsTab
+                        selectedType={panel.id}
+                        accent={panel.accent}
+                        variant="card"
+                      />
                     </div>
                   </div>
                 )}

@@ -68,7 +68,7 @@ export function LiveShowPage() {
 
       {/* Rubber-Banded Scrollable Form Flow (background stays fixed behind it) */}
       <RubberBandContainer className="relative z-10 flex flex-1 flex-col">
-        <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 pt-10 pb-28 sm:px-6 sm:pt-52 md:pb-12 lg:px-8 lg:py-10">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 pt-10 pb-28 sm:px-6 sm:pt-12 sm:pb-12 lg:px-8 lg:py-10">
           <div className="grid w-full grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:items-center">
             {/* Desktop Editorial Left Caption over Morayo's Portrait */}
             <div className="hidden lg:col-span-5 lg:flex lg:min-h-[540px] lg:flex-col  lg:pb-4">
@@ -92,7 +92,7 @@ export function LiveShowPage() {
                 <LiveShowTab />
               </div>
 
-              <div className="mt-5 hidden items-center justify-between px-1 text-xs text-[#C7BCB0] md:flex">
+              <div className="mt-5 hidden items-center justify-between px-1 text-xs text-[#C7BCB0] sm:flex">
                 <Link
                   to="/"
                   className="inline-flex items-center font-semibold transition hover:text-[#E3A93B]"

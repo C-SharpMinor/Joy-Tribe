@@ -98,52 +98,56 @@ export function HeroSection({
         className="studio-grain pointer-events-none absolute inset-0 z-0"
       />
 
-      {/* Main Composition Stage (Locks Morayo Z-20 & Buttons Z-10) */}
-      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-4 pt-20 pb-8 sm:px-6 md:justify-end md:pt-24 md:pb-12 lg:px-8">
-        {/* Editorial Intro Copy — mobile shows JOY TRIBE eyebrow; desktop omits eyebrow */}
-        <div className="relative z-10 max-w-md md:ml-auto md:mb-auto md:max-w-lg md:pt-4 md:text-right lg:pt-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B] md:hidden">
+      {/* Main Composition Stage (Single DOM Tree so Tour IDs Stay Unique)
+          - Mobile (< sm): Intro copy top, centered Morayo + staggered nav depth stage above bottom dock
+          - Desktop (sm+): Balanced 2-column split — scaled Morayo portrait left, left-aligned copy + 3 compact stacked cards right */}
+      <div className="relative mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 grid-rows-[auto_1fr] px-4 pt-20 pb-24 sm:grid-cols-12 sm:grid-rows-[1fr_auto_auto_1fr] sm:items-center sm:gap-x-6 sm:px-6 sm:pt-16 sm:pb-0 md:gap-x-10 lg:gap-x-12 lg:px-8">
+        {/* Intro Copy — Mobile: top row with JOY TRIBE eyebrow; Desktop: right column, left-aligned */}
+        <div className="relative z-10 max-w-md sm:col-span-7 sm:col-start-6 sm:row-start-2 sm:max-w-lg sm:self-end sm:text-left md:col-span-6 md:col-start-7">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B] sm:hidden">
             JOY TRIBE
           </p>
           <h1
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-2 text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl md:mt-0 lg:text-[3.35rem]"
+            className="mt-2 text-[1.9rem] font-bold leading-[1.1] tracking-[-0.02em] text-[#F7F1E8] sm:mt-0 sm:text-[1.95rem] md:text-[2.45rem] lg:text-[2.95rem] xl:text-[3.3rem]"
           >
             Have you ever wanted to be a part of the show?
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#C7BCB0] sm:text-[15px] md:ml-auto md:max-w-md">
+          <p className="mt-2.5 text-sm leading-relaxed text-[#C7BCB0] sm:mt-3 sm:max-w-md sm:text-[15px]">
             As a member of the Joy Tribe, we want to hear your voice. No matter
             where you are!
           </p>
         </div>
 
-        {/* Interactive Depth Zone: Buttons Z-10 behind Morayo cutout Z-20 */}
-        <div className="relative mt-auto flex min-h-[395px] w-full items-center pt-4 sm:min-h-[440px] md:min-h-[430px] md:pt-0 lg:min-h-[470px]">
-          {/* Z-10: The 3 Diagonally Staggered Nav Buttons (no side bars, no arrows) */}
+        {/* Mobile Centered Depth Wrapper (< sm); dissolves via sm:contents on desktop so portrait & nav become direct grid columns */}
+        <div className="relative my-auto flex min-h-[310px] w-full items-center py-2 sm:contents">
+          {/* Z-10: Navigation Cards
+              - Mobile (< sm): Staggered depth pills emerging from behind Morayo
+              - Desktop (sm+): Cleanly stacked compact cards in right column below subcopy (zero overlap) */}
           <nav
             aria-label="Primary studio sections"
-            className="relative z-10 flex w-full flex-col gap-3.5 pb-6 transition-transform duration-300 ease-out sm:gap-4 md:gap-5 md:pb-10"
+            className="relative z-10 flex w-full flex-col gap-3 transition-transform duration-300 ease-out sm:col-span-7 sm:col-start-6 sm:row-start-3 sm:mt-5 sm:max-w-md sm:self-start sm:gap-3 md:col-span-6 md:col-start-7 lg:mt-6"
             style={{
               transform: 'translate3d(var(--nav-parallax-x, 0px), 0, 0)',
             }}
           >
-            {/* BUTTON 1: Live Polls — left edge physically tucks behind Morayo's shoulder/arm */}
+            {/* BUTTON 1: Live Polls */}
             <div
-              className={`ml-[82px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:ml-[142px] md:ml-[248px] lg:ml-[345px] xl:ml-[390px] ${
+              className={`ml-[76px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:ml-0 ${
                 revealed
                   ? 'translate-x-0 opacity-100 delay-[70ms]'
-                  : '-translate-x-14 opacity-0'
+                  : '-translate-x-10 opacity-0'
               }`}
             >
               <button
                 id="tour-nav-polls"
                 type="button"
                 onClick={onScrollToPolls}
-                className="group studio-glass relative flex min-h-[64px] w-full max-w-[390px] items-center rounded-2xl py-3.5 pr-5 pl-[68px] text-left transition-all duration-300 hover:translate-x-2 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[72px] sm:pl-[96px] sm:pr-6 md:w-[330px] md:pl-[92px] lg:w-[370px] lg:pl-[106px]"
+                className="group studio-glass relative flex min-h-[60px] w-full max-w-[330px] items-center rounded-2xl py-3 pr-4 pl-[66px] text-left transition-all duration-300 hover:translate-x-1.5 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[58px] sm:max-w-none sm:px-5 sm:py-3 lg:min-h-[62px] lg:px-6 lg:py-3.5"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-[15px] font-bold tracking-tight text-[#F7F1E8] sm:text-base lg:text-lg">
+                    <span className="text-[15px] font-bold tracking-tight text-[#F7F1E8] sm:text-base">
                       Live Polls
                     </span>
                     {activePollCount > 0 && (
@@ -159,21 +163,21 @@ export function HeroSection({
               </button>
             </div>
 
-            {/* BUTTON 2: Live Show — stepped down & right */}
+            {/* BUTTON 2: Live Show */}
             <div
-              className={`ml-[102px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:ml-[196px] md:ml-[332px] lg:ml-[450px] xl:ml-[505px] ${
+              className={`ml-[98px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:ml-0 ${
                 revealed
                   ? 'translate-x-0 opacity-100 delay-[190ms]'
-                  : '-translate-x-16 opacity-0'
+                  : '-translate-x-12 opacity-0'
               }`}
             >
               <Link
                 id="tour-nav-live"
                 to="/live-show"
-                className="group studio-glass relative flex min-h-[64px] w-full max-w-[350px] items-center rounded-2xl py-3.5 pr-5 pl-[58px] text-left transition-all duration-300 hover:translate-x-2 hover:border-[#E04E36]/65 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E36] sm:min-h-[72px] sm:pl-6 sm:pr-6 md:w-[310px] lg:w-[345px]"
+                className="group studio-glass relative flex min-h-[60px] w-full max-w-[330px] items-center rounded-2xl py-3 pr-4 pl-[74px] text-left transition-all duration-300 hover:translate-x-1.5 hover:border-[#E04E36]/65 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E36] sm:min-h-[58px] sm:max-w-none sm:px-5 sm:py-3 lg:min-h-[62px] lg:px-6 lg:py-3.5"
               >
                 <div className="min-w-0">
-                  <span className="block text-[15px] font-bold tracking-tight text-[#F7F1E8] sm:text-base lg:text-lg">
+                  <span className="block text-[15px] font-bold tracking-tight text-[#F7F1E8] sm:text-base">
                     Live Show
                   </span>
                   <p className="mt-0.5 text-xs text-[#C7BCB0]">
@@ -183,21 +187,21 @@ export function HeroSection({
               </Link>
             </div>
 
-            {/* BUTTON 3: Request A Topic — stepped further down & right */}
+            {/* BUTTON 3: Request A Topic */}
             <div
-              className={`ml-[118px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:ml-[242px] md:ml-[405px] lg:ml-[540px] xl:ml-[615px] ${
+              className={`ml-[112px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:ml-0 ${
                 revealed
                   ? 'translate-x-0 opacity-100 delay-[310ms]'
-                  : '-translate-x-20 opacity-0'
+                  : '-translate-x-14 opacity-0'
               }`}
             >
               <Link
                 id="tour-nav-couch"
                 to="/browns-couch"
-                className="group studio-glass relative flex min-h-[64px] w-full max-w-[350px] items-center rounded-2xl py-3.5 pr-5 pl-[46px] text-left transition-all duration-300 hover:translate-x-2 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[72px] sm:pl-6 sm:pr-6 md:w-[310px] lg:w-[350px]"
+                className="group studio-glass relative flex min-h-[60px] w-full max-w-[330px] items-center rounded-2xl py-3 pr-4 pl-[60px] text-left transition-all duration-300 hover:translate-x-1.5 hover:border-[#E3A93B]/60 hover:bg-[#1B1614]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A93B] sm:min-h-[58px] sm:max-w-none sm:px-5 sm:py-3 lg:min-h-[62px] lg:px-6 lg:py-3.5"
               >
                 <div className="min-w-0">
-                  <span className="block text-[15px] font-bold tracking-tight text-[#F7F1E8] sm:text-base lg:text-lg">
+                  <span className="block text-[15px] font-bold tracking-tight text-[#F7F1E8] sm:text-base">
                     Request A Topic
                   </span>
                   <p className="mt-0.5 text-xs text-[#C7BCB0]">
@@ -208,10 +212,12 @@ export function HeroSection({
             </div>
           </nav>
 
-          {/* Z-20: Foreground Cutout of Morayo & Mustard-Gold Velvet Armchair */}
+          {/* Z-20: Morayo & Mustard-Gold Velvet Armchair Cutout
+              - Mobile (< sm): Anchored left inside centered depth stage with soft bottom fade
+              - Desktop (sm+): Scaled prominently to anchor the entire left column */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-8 -left-15 z-20 w-[238px] select-none transition-transform duration-300 ease-out sm:-left-10 sm:w-[312px] md:-bottom-12 md:-left-2 md:w-[355px] lg:left-3 lg:w-[445px] xl:left-6 xl:w-[495px]"
+            className="pointer-events-none absolute bottom-0 -left-12 z-20 w-[212px] select-none transition-transform duration-300 ease-out sm:static sm:col-span-5 sm:col-start-1 sm:row-span-4 sm:row-start-1 sm:flex sm:h-full sm:w-full sm:items-end sm:justify-center md:col-span-6"
             style={{
               transform:
                 'translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0)',
@@ -225,7 +231,7 @@ export function HeroSection({
               height={815}
               onLoad={signalImageReady}
               onError={signalImageReady}
-              className="block max-h-[72dvh] w-full object-contain object-bottom drop-shadow-[0_24px_44px_rgba(0,0,0,0.75)] md:max-h-[82dvh]"
+              className="block max-h-[330px] w-full object-contain object-bottom drop-shadow-[0_24px_44px_rgba(0,0,0,0.75)] [mask-image:linear-gradient(to_bottom,black_80%,transparent_100%)] sm:h-[78dvh] sm:max-h-[760px] sm:w-auto sm:max-w-full sm:[mask-image:none] md:h-[82dvh] md:max-h-[820px] lg:h-[86dvh] lg:max-h-[860px]"
             />
           </div>
         </div>
@@ -241,7 +247,7 @@ export function HeroSection({
       <button
         type="button"
         onClick={onScrollToPolls}
-        className="absolute right-5 bottom-4 z-30 hidden items-center text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C7BCB0] transition hover:text-[#E3A93B] md:inline-flex"
+        className="absolute right-5 bottom-4 z-30 hidden items-center text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C7BCB0] transition hover:text-[#E3A93B] sm:inline-flex"
       >
         <span>Scroll to Polls</span>
       </button>
