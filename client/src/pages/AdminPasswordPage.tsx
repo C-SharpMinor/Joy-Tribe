@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useAdminDesk } from '../context/adminDeskContext';
-import { changeAdminPassword, isNetworkError } from '../lib/api';
+import { ApiError, changeAdminPassword, isNetworkError } from '../lib/api';
 import { clearAdminToken } from '../lib/authStorage';
 
 const PASSWORD_NETWORK_ERROR =
@@ -60,6 +60,18 @@ export function AdminPasswordPage() {
         state: { message },
       });
     } catch (err) {
+      if (
+        err instanceof ApiError &&
+        (err.status === 401 || err.status === 403)
+      ) {
+        clearAdminToken();
+        navigate('/admin/login', {
+          replace: true,
+          state: { message: 'Session expired. Please sign in again.' },
+        });
+        return;
+      }
+
       if (isNetworkError(err)) {
         setError(PASSWORD_NETWORK_ERROR);
         setIsRetryableError(true);

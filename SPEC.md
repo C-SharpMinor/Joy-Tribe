@@ -16,16 +16,16 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 
 ## 4. The 3 Views
 1. **Viewer QR View (`/`) — Public, Mobile-First**
-   - **Tab 1: Live Poll** — Displays the currently active poll; 1-tap anonymous vote (1 vote per browser via `localStorage` flag + IP rate limit); shows live percentage bar after voting.
-   - **Tab 2: Live Show** — Submit a message tagged as `Guest Question`, `Shoutout / Birthday`, or `Hot Take` (optional name/location, optional "Stay Anonymous" toggle, max 280 chars).
-   - **Tab 3: Topics & Brown's Couch** — Submit a topic request or async personal story for *Brown's Couch* with a broad category selector (`Marriage`, `Culture`, `Parenting`, `Career`, `Other`) and an anonymous toggle.
+   - **Tab 1: Live Poll** — Displays currently active polls; 1-tap anonymous vote (1 vote per browser via `localStorage` flag + CGNAT-friendly IP rate limit); shows live percentage bar after voting.
+   - **Tab 2: Live Show** — When Morayo is live on YouTube (`GET /api/live-status`), lets viewers submit a message tagged as `Guest Question`, `Shoutout / Birthday`, or `Hot Take` (optional name/location, optional "Stay Anonymous" toggle, max 280 chars). When off-air, hides the form and side copy and shows the studio offline notice.
+   - **Tab 3: Request A Topic (Brown's Couch & Show Topic Request)** — Submit a topic request or async personal story for *Brown's Couch* with a broad category selector (`Marriage`, `Culture`, `Parenting`, `Career`, `Other`) and an anonymous toggle.
 
-2. **Producer Control Center (`/admin/*`) — Private (JWT Protected)**
-   - **Central Dashboard (`/admin/live`):** Interactive **Polls Donut Chart** (Live vs. Not Live) and **Topics & Stories Bar Chart** (Brown's Couch vs. Show Topic Requests), plus categorized **Live Show Messages** (`Guest Question`, `Shoutout / Birthday`, `Hot Take`) displaying approved on-air cards with 1-click **Mark as Read** and a **Read History** toggle.
-   - **Incoming Queue (`/admin/queue`):** Dedicated real-time moderation feed of `pending` submissions with 1-click **Approve**, **Mark Read**, and **Reject** buttons.
+2. **Producer Control Center (`/admin/*`) — Private (JWT Protected + `tokenVersion` Revocation)**
+   - **Central Dashboard (`/admin/live`):** Interactive **Polls Donut Chart** (Live vs. Not Live) and **Topics & Stories Bar Chart** (strictly **approved** Brown's Couch vs. Show Topic Requests), plus categorized **Live Show Messages** (`Guest Question`, `Shoutout / Birthday`, `Hot Take`) displaying approved on-air cards with 1-click **Mark as Read** and a **Read History** toggle with per-card **Delete**.
+   - **Incoming Queue (`/admin/queue`):** Dedicated real-time moderation feed of `pending` submissions. Live Show messages have **Approve**, **Mark Read**, and **Reject**; Brown's Couch & Show Topic Requests have strictly **Approve** and **Reject** (and only enter the Bar Chart / `/admin/topics` after approval).
    - **Polls Manager (`/admin/polls`):** Dedicated poll management with **Live** and **Not Live** sub-navs, a link-style `"Create new poll"` modal trigger, independent **Go Live / Close Poll** toggles, and safe **Delete Poll** controls.
-   - **Topics & Stories Drill-Down (`/admin/topics?type=...`):** Reached by clicking either bar on the Dashboard chart; displays strictly **Brown's Couch Stories** or **Show Topic Requests** filtered by category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`).
-   - **Change Password (`/admin/password`):** Authenticated-only password rotation (removed from `/admin/login`); signs the admin out cleanly upon success to verify the new credentials.
+   - **Topics & Stories Drill-Down (`/admin/topics?type=...`):** Reached by clicking either bar on the Dashboard chart (or `Topics` in the mobile dock); displays strictly **approved** Brown's Couch Stories or Show Topic Requests filtered by category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`), with no status pills and a **Remove** control.
+   - **Change Password (`/admin/password`):** Authenticated-only password rotation (removed from `/admin/login`); increments `AdminConfig.tokenVersion`, evicts active admin SSE streams, and signs the admin out cleanly upon success.
 
 ## 5. MongoDB Schemas
 ### `Submission`
@@ -45,17 +45,18 @@ A lightweight, zero-login web app for *The Morayo Show* and *Brown's Couch* that
 - `createdAt`: Date
 
 ## 6. Core API Routes
-- `POST /api/submissions` — Public (rate-limited: 5 req/min per IP). Validates & saves submission; notifies admin SSE stream.
+- `POST /api/submissions` — Public (rate-limited: 5 req/min per IP). Validates & saves submission; notifies admin SSE stream (`submission:created`).
 - `GET /api/polls/active` — Public. Returns all currently active polls and current vote counts.
-- `POST /api/polls/:id/vote` — Public (rate-limited: 10 req/min per IP). Atomically increments chosen option vote (`$inc`) and broadcasts updated totals via SSE.
-- `POST /api/admin/login` — Public (rate-limited). Verifies admin password against DB/env hash; returns JWT.
-- `POST /api/admin/change-password` — Admin only (JWT protected + rate-limited). Verifies current password and updates stored bcrypt hash.
+- `POST /api/polls/:id/vote` — Public (rate-limited: 35 req/min per IP for mobile CGNAT resilience). Atomically increments chosen option vote (`$inc`) and broadcasts updated totals via SSE.
+- `POST /api/admin/login` — Public (rate-limited). Verifies admin password against DB/env hash; returns `tokenVersion`-stamped JWT.
+- `POST /api/admin/change-password` — Admin only (JWT protected + rate-limited). Verifies current password (`400` if incorrect), updates stored bcrypt hash, increments `tokenVersion` to immediately revoke prior JWTs, and disconnects stale admin SSE streams.
 - `GET /api/admin/submissions?status=pending` — Admin only.
-- `PATCH /api/admin/submissions/:id` — Admin only. Updates status (`approved` / `read` / `rejected`) and broadcasts via SSE.
+- `PATCH /api/admin/submissions/:id` — Admin only. Validates ObjectId, updates status (`approved` / `read` / `rejected`), and broadcasts `submission:updated` via SSE.
+- `DELETE /api/admin/submissions/:id` — Admin only. Validates ObjectId, permanently deletes a submission (used to clean Read History), and broadcasts `submission:deleted` via SSE.
 - `GET /api/admin/polls`, `POST /api/admin/polls`, `PATCH /api/admin/polls/:id/activate`, `PATCH /api/admin/polls/:id/close`, `DELETE /api/admin/polls/:id` — Admin only. Deleting an active poll broadcasts `poll:closed` (and `poll:deleted`) via SSE.
-- `GET /api/admin/topics/summary` — Admin only. MongoDB aggregation grouping topic/story submissions by category with counts.
-- `GET /api/live-status` — Public (cached 60s server-side). Checks whether Morayo Afolabi-Brown's official YouTube channel (`@morayoafolabibrownoffcial`, configurable via `YOUTUBE_CHANNEL_HANDLE` or optional `YOUTUBE_API_KEY` + `YOUTUBE_CHANNEL_ID`) is currently live on air (`{ isLive: boolean, checkedAt: string }`).
-- `GET /api/stream` — Public SSE endpoint for live poll updates; `GET /api/admin/stream` for Producer queue updates.
+- `GET /api/admin/topics/summary` — Admin only. MongoDB aggregation grouping **approved** topic/story submissions by category with counts.
+- `GET /api/live-status` — Public (cached 60s server-side; supports optional `FORCE_YOUTUBE_LIVE=true` env override). Checks whether Morayo Afolabi-Brown's official YouTube channel (`@morayoafolabibrownoffcial`, configurable via `YOUTUBE_CHANNEL_HANDLE` or optional `YOUTUBE_API_KEY` + `YOUTUBE_CHANNEL_ID`) is currently live on air (`{ isLive: boolean, checkedAt: string }`).
+- `GET /api/stream` — Public SSE endpoint (capped per-IP & globally) for live poll updates; `GET /api/admin/stream` for real-time Producer queue/moderation/deletion updates.
 
 ## 7. Error Handling & Resilience
 - **Custom Error Class (`src/utils/AppError.ts`):** Extends `Error` with `statusCode: number` and `isOperational: boolean` so controllers can throw clean HTTP errors (e.g., `new AppError("Poll not found", 404)`).

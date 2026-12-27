@@ -8,7 +8,7 @@ import { SplashScreen } from '../components/SplashScreen';
 import { ViewerHeader } from '../components/ViewerHeader';
 import { useViewerShell } from '../context/viewerShellContext';
 import { useLivePoll } from '../hooks/useLivePoll';
-import { fetchLiveStatus } from '../lib/api';
+import { useYouTubeLiveStatus } from '../hooks/useYouTubeLiveStatus';
 import {
   hasSeenSplashThisSession,
   markSplashSeenThisSession,
@@ -17,13 +17,12 @@ import {
   type TourCompletionStatus,
 } from '../lib/onboardingStorage';
 
-const YOUTUBE_STATUS_POLL_MS = 90_000;
-
 export function ViewerPage() {
   const location = useLocation();
   const { setHideMobileDock, setActivePollCount, registerHomePollsHandler } =
     useViewerShell();
   const { polls, loading, error, applyPollUpdate, reload } = useLivePoll();
+  const { isLive: isYoutubeLive } = useYouTubeLiveStatus();
 
   const [showSplash, setShowSplash] = useState<boolean>(
     () => !hasSeenSplashThisSession()
@@ -31,7 +30,6 @@ export function ViewerPage() {
   const [heroImageReady, setHeroImageReady] = useState(false);
   const [heroScrolledPast, setHeroScrolledPast] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [isYoutubeLive, setIsYoutubeLive] = useState(false);
 
   const heroWrapperRef = useRef<HTMLDivElement | null>(null);
   const pollsSectionRef = useRef<HTMLElement | null>(null);
@@ -75,32 +73,6 @@ export function ViewerPage() {
     registerHomePollsHandler(handleMobilePollsTap);
     return () => registerHomePollsHandler(null);
   }, [handleMobilePollsTap, registerHomePollsHandler]);
-
-  // Check whether Morayo is currently live on YouTube (cached server-side).
-  useEffect(() => {
-    let active = true;
-
-    const refreshLiveStatus = () => {
-      void fetchLiveStatus()
-        .then((status) => {
-          if (active) setIsYoutubeLive(status.isLive);
-        })
-        .catch(() => {
-          if (active) setIsYoutubeLive(false);
-        });
-    };
-
-    refreshLiveStatus();
-    const interval = window.setInterval(
-      refreshLiveStatus,
-      YOUTUBE_STATUS_POLL_MS
-    );
-
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, []);
 
   const handleOpenTour = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -214,16 +186,14 @@ export function ViewerPage() {
 
           <div className="relative mx-auto max-w-xl">
             <div className="mb-8 text-center">
-              <p
-                className={`text-[11px] font-bold uppercase tracking-[0.22em] ${
-                  isYoutubeLive ? 'text-[#E3A93B]' : 'text-[#C7BCB0]'
-                }`}
-              >
-                {isYoutubeLive ? 'ON AIR RIGHT NOW' : "WE'RE NOT LIVE RIGHT NOW"}
-              </p>
+              {isYoutubeLive && (
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
+                  ON AIR RIGHT NOW
+                </p>
+              )}
               <h2
                 style={{ fontFamily: 'var(--font-display)' }}
-                className="mt-2 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+                className="text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
               >
                 Live Studio Polls
               </h2>

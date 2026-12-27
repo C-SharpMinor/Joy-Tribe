@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import {
   Submission,
   SUBMISSION_TYPES,
@@ -11,20 +12,19 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { broadcastAdmin } from '../utils/sseManager.js';
 
 interface TopicGroupResult {
-    category: string;
-    count: number;
-    submissions: Array<{
-      _id: string;
-      type: string;
-      content: string;
-      senderName: string;
-      location?: string;
-      isAnonymous: boolean;
-      status: string;
-      createdAt: Date;
-    }>;
-  }
-
+  category: string;
+  count: number;
+  submissions: Array<{
+    _id: string;
+    type: string;
+    content: string;
+    senderName: string;
+    location?: string;
+    isAnonymous: boolean;
+    status: string;
+    createdAt: Date;
+  }>;
+}
 
 const LIVE_TYPES: ReadonlyArray<SubmissionType> = [
   'live_question',
@@ -135,6 +135,10 @@ export const updateSubmissionStatus = asyncHandler(
     const { id } = req.params;
     const { status } = req.body ?? {};
 
+    if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
+      throw new AppError('Invalid submission ID', 400);
+    }
+
     if (
       typeof status !== 'string' ||
       !MODERATION_STATUSES.includes(
@@ -167,68 +171,91 @@ export const updateSubmissionStatus = asyncHandler(
   }
 );
 
+export const deleteSubmission = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
+      throw new AppError('Invalid submission ID', 400);
+    }
+
+    const deleted = await Submission.findByIdAndDelete(id);
+
+    if (!deleted) {
+      throw new AppError('Submission not found', 404);
+    }
+
+    broadcastAdmin('submission:deleted', { _id: deleted._id });
+
+    res.status(200).json({
+      success: true,
+      data: deleted,
+    });
+  }
+);
+
 export const getTopicsSummary = asyncHandler(
-    async (_req: Request, res: Response) => {
-      const grouped = await Submission.aggregate<TopicGroupResult>([
-        {
-          $match: {
-            type: { $in: ['topic_idea', 'browns_couch'] },
-            status: { $ne: 'rejected' },
-          },
+  async (_req: Request, res: Response) => {
+    const grouped = await Submission.aggregate<TopicGroupResult>([
+      {
+        $match: {
+          type: { $in: ['topic_idea', 'browns_couch'] },
+          status: 'approved',
         },
-        { $sort: { createdAt: -1 } },
-        {
-          $group: {
-            _id: { $ifNull: ['$category', 'Other'] },
-            count: { $sum: 1 },
-            submissions: {
-              $push: {
-                _id: '$_id',
-                type: '$type',
-                content: '$content',
-                senderName: {
-                  $cond: ['$isAnonymous', 'Anonymous', '$senderName'],
-                },
-                location: '$location',
-                isAnonymous: '$isAnonymous',
-                status: '$status',
-                createdAt: '$createdAt',
+      },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: { $ifNull: ['$category', 'Other'] },
+          count: { $sum: 1 },
+          submissions: {
+            $push: {
+              _id: '$_id',
+              type: '$type',
+              content: '$content',
+              senderName: {
+                $cond: ['$isAnonymous', 'Anonymous', '$senderName'],
               },
+              location: '$location',
+              isAnonymous: '$isAnonymous',
+              status: '$status',
+              createdAt: '$createdAt',
             },
           },
         },
-        {
-          $project: {
-            _id: 0,
-            category: '$_id',
-            count: 1,
-            submissions: 1,
-          },
+      },
+      {
+        $project: {
+          _id: 0,
+          category: '$_id',
+          count: 1,
+          submissions: 1,
         },
-      ]);
-  
-      // Map onto TOPIC_CATEGORIES so all 5 cards always appear (even with 0 submissions)
-      const groupedByCategory = new Map(
-        grouped.map((group) => [group.category, group])
+      },
+    ]);
+
+    // Map onto TOPIC_CATEGORIES so all 5 cards always appear (even with 0 submissions)
+    const groupedByCategory = new Map(
+      grouped.map((group) => [group.category, group])
+    );
+
+    const summary = TOPIC_CATEGORIES.map((category) => {
+      const existing = groupedByCategory.get(category);
+      return (
+        existing ?? {
+          category,
+          count: 0,
+          submissions: [],
+        }
       );
-  
-      const summary = TOPIC_CATEGORIES.map((category) => {
-        const existing = groupedByCategory.get(category);
-        return (
-          existing ?? {
-            category,
-            count: 0,
-            submissions: [],
-          }
-        );
-      });
-  
-      const total = summary.reduce((sum, item) => sum + item.count, 0);
-  
-      res.status(200).json({
-        success: true,
-        total,
-        data: summary,
-      });
-    }
-  );
+    });
+
+    const total = summary.reduce((sum, item) => sum + item.count, 0);
+
+    res.status(200).json({
+      success: true,
+      total,
+      data: summary,
+    });
+  }
+);

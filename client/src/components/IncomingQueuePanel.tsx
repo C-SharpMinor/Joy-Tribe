@@ -72,6 +72,8 @@ export function IncomingQueuePanel({
         const meta = TYPE_META[item.type];
         const isBusy = busyIds.includes(item._id);
         const sender = item.isAnonymous ? 'Anonymous' : item.senderName;
+        const isStoryOrTopic =
+          item.type === 'browns_couch' || item.type === 'topic_idea';
 
         return (
           <article
@@ -107,7 +109,11 @@ export function IncomingQueuePanel({
               </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-[#F7F1E8]/10 pt-4">
+            <div
+              className={`mt-5 grid gap-2.5 border-t border-[#F7F1E8]/10 pt-4 ${
+                isStoryOrTopic ? 'grid-cols-2' : 'grid-cols-3'
+              }`}
+            >
               <button
                 type="button"
                 disabled={isBusy}
@@ -116,14 +122,16 @@ export function IncomingQueuePanel({
               >
                 Approve
               </button>
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => void onModerate(item._id, 'read')}
-                className="min-h-[42px] rounded-xl border border-[#F7F1E8]/16 bg-[#F7F1E8]/[0.05] px-3 py-2 text-xs font-bold text-[#F7F1E8] transition hover:bg-[#F7F1E8]/12 active:scale-[0.98] disabled:opacity-50"
-              >
-                Mark Read
-              </button>
+              {!isStoryOrTopic && (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void onModerate(item._id, 'read')}
+                  className="min-h-[42px] rounded-xl border border-[#F7F1E8]/16 bg-[#F7F1E8]/[0.05] px-3 py-2 text-xs font-bold text-[#F7F1E8] transition hover:bg-[#F7F1E8]/12 active:scale-[0.98] disabled:opacity-50"
+                >
+                  Mark Read
+                </button>
+              )}
               <button
                 type="button"
                 disabled={isBusy}

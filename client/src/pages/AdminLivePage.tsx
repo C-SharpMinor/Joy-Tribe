@@ -65,21 +65,22 @@ export function AdminLivePage() {
     busySubmissionIds,
     highlightedApprovedIds,
     moderateSubmission,
+    deleteSubmission,
   } = useAdminDesk();
 
   const [activeCategory, setActiveCategory] =
     useState<LiveSubmissionType>('live_question');
   const [viewMode, setViewMode] = useState<MessageViewMode>('approved');
 
-  // Chart datasets
+  // Chart datasets — Bar chart counts strictly approved stories & topic requests
   const livePollsCount = polls.filter((poll) => poll.isActive).length;
   const notLivePollsCount = polls.length - livePollsCount;
 
   const brownsCouchCount = submissions.filter(
-    (s) => s.type === 'browns_couch' && s.status !== 'rejected'
+    (s) => s.type === 'browns_couch' && s.status === 'approved'
   ).length;
   const topicRequestCount = submissions.filter(
-    (s) => s.type === 'topic_idea' && s.status !== 'rejected'
+    (s) => s.type === 'topic_idea' && s.status === 'approved'
   ).length;
 
   // Live Show messages dataset (Approved ready to read vs. Read history)
@@ -328,9 +329,19 @@ export function AdminLivePage() {
                           {isBusy ? 'Updating…' : '✓ Mark as Read'}
                         </button>
                       ) : (
-                        <span className="rounded-full border border-[#F7F1E8]/15 bg-[#F7F1E8]/[0.06] px-3 py-1 text-[11px] font-bold text-[#C7BCB0]">
-                          ✓ Read on Air
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-full border border-[#F7F1E8]/15 bg-[#F7F1E8]/[0.06] px-3 py-1 text-[11px] font-bold text-[#C7BCB0]">
+                            ✓ Read on Air
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void deleteSubmission(item._id)}
+                            className="rounded-xl border border-red-400/28 bg-red-950/35 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:border-red-400/55 hover:bg-red-950/65 active:scale-[0.98] disabled:opacity-50"
+                          >
+                            {isBusy ? 'Deleting…' : 'Delete'}
+                          </button>
+                        </div>
                       )}
                     </div>
                   </article>

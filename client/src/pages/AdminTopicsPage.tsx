@@ -4,18 +4,10 @@ import { useAdminDesk } from '../context/adminDeskContext';
 import {
   TOPIC_CATEGORIES,
   type AsyncSubmissionType,
-  type SubmissionStatus,
   type TopicCategory,
 } from '../types/joyTribe';
 
 type CategoryFilter = 'All' | TopicCategory;
-
-const STATUS_BADGE: Record<SubmissionStatus, string> = {
-  pending: 'border-[#F7F1E8]/18 bg-[#F7F1E8]/[0.06] text-[#C7BCB0]',
-  approved: 'border-emerald-400/35 bg-emerald-950/55 text-emerald-300',
-  read: 'border-sky-400/35 bg-sky-950/50 text-sky-200',
-  rejected: 'border-red-400/35 bg-red-950/55 text-red-200',
-};
 
 function formatDateTime(iso: string): string {
   try {
@@ -43,9 +35,9 @@ export function AdminTopicsPage() {
 
   const isTopicRequest = activeType === 'topic_idea';
 
-  // Strictly scoped to the chosen bar type (rejected submissions excluded).
+  // Strictly scoped to approved entries for the chosen bar type.
   const typedSubmissions = submissions.filter(
-    (item) => item.type === activeType && item.status !== 'rejected'
+    (item) => item.type === activeType && item.status === 'approved'
   );
 
   const visibleSubmissions =
@@ -84,10 +76,9 @@ export function AdminTopicsPage() {
             {isTopicRequest ? 'Show Topic Requests' : "Brown's Couch Stories"}
           </h1>
           <p className="mt-1.5 text-sm text-[#C7BCB0]">
-            Showing strictly{' '}
+            Showing approved{' '}
             {isTopicRequest ? 'Show Topic Requests' : "Brown's Couch stories"} (
-            {typedSubmissions.length.toLocaleString()} total, rejected
-            excluded).
+            {typedSubmissions.length.toLocaleString()} total).
           </p>
         </div>
 
@@ -168,7 +159,7 @@ export function AdminTopicsPage() {
         })}
       </nav>
 
-      {/* Submissions Grid */}
+      {/* Approved Submissions Grid (no status pills, no Mark Read; Remove kept) */}
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="h-44 animate-pulse rounded-3xl bg-[#1B1614]" />
@@ -180,12 +171,12 @@ export function AdminTopicsPage() {
             style={{ fontFamily: 'var(--font-display)' }}
             className="text-2xl font-bold text-[#F7F1E8]"
           >
-            No {isTopicRequest ? 'Topic Requests' : "Brown's Couch Stories"}{' '}
+            No Approved {isTopicRequest ? 'Topic Requests' : "Brown's Couch Stories"}{' '}
             {selectedCategory !== 'All' ? `in ${selectedCategory}` : 'Yet'}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm text-[#C7BCB0]">
-            New viewer submissions will stream into this category automatically
-            as they arrive.
+            Approve viewer entries from Incoming Queue to bring them into this
+            category automatically.
           </p>
         </div>
       ) : (
@@ -202,24 +193,15 @@ export function AdminTopicsPage() {
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                          isTopicRequest
-                            ? 'border-[#C92466]/45 bg-[#C92466]/18 text-[#F48DB4]'
-                            : 'border-[#E3A93B]/40 bg-[#E3A93B]/15 text-[#E3A93B]'
-                        }`}
-                      >
-                        {categoryLabel}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                          STATUS_BADGE[item.status]
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                    </div>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                        isTopicRequest
+                          ? 'border-[#C92466]/45 bg-[#C92466]/18 text-[#F48DB4]'
+                          : 'border-[#E3A93B]/40 bg-[#E3A93B]/15 text-[#E3A93B]'
+                      }`}
+                    >
+                      {categoryLabel}
+                    </span>
 
                     <span className="text-xs font-medium text-[#8F847A]">
                       {formatDateTime(item.createdAt)}
@@ -237,28 +219,16 @@ export function AdminTopicsPage() {
                     {item.location ? ` · ${item.location}` : ''}
                   </p>
 
-                  <div className="flex items-center gap-2">
-                    {item.status !== 'read' && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void moderateSubmission(item._id, 'read')}
-                        className="rounded-xl border border-[#F7F1E8]/16 bg-[#F7F1E8]/[0.05] px-3 py-1.5 text-xs font-bold text-[#F7F1E8] transition hover:border-emerald-400/50 hover:text-emerald-300 disabled:opacity-50"
-                      >
-                        Mark Read
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() =>
-                        void moderateSubmission(item._id, 'rejected')
-                      }
-                      className="rounded-xl border border-red-400/25 bg-red-950/35 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:border-red-400/55 hover:bg-red-950/65 disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() =>
+                      void moderateSubmission(item._id, 'rejected')
+                    }
+                    className="rounded-xl border border-red-400/25 bg-red-950/35 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:border-red-400/55 hover:bg-red-950/65 disabled:opacity-50"
+                  >
+                    {isBusy ? 'Removing…' : 'Remove'}
+                  </button>
                 </div>
               </article>
             );

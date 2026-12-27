@@ -6,6 +6,7 @@ import {
   closeAdminPoll,
   createAdminPoll,
   deleteAdminPoll,
+  deleteAdminSubmission,
   fetchAdminPolls,
   fetchAdminSubmissions,
   isNetworkError,
@@ -20,6 +21,7 @@ import type {
 } from '../types/joyTribe';
 
 const FLASH_DURATION_MS = 4000;
+const FALLBACK_POLL_MS = 12_000;
 const LOAD_NETWORK_ERROR =
   "We couldn't connect to the studio right now. Check your internet connection";
 const ACTION_NETWORK_ERROR =
@@ -164,6 +166,10 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           flashApprovedCard(updated._id);
         }
       },
+      onSubmissionDeleted: (deletedId) => {
+        if (!active) return;
+        setSubmissions((prev) => prev.filter((item) => item._id !== deletedId));
+      },
     });
 
     // 2. Public SSE stream so live vote counts and poll status changes stay in sync
@@ -214,8 +220,18 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     pollSource.addEventListener('poll:closed', onPollClosed as EventListener);
     pollSource.addEventListener('poll:deleted', onPollDeleted as EventListener);
 
+    const handleVisibilityOrOnline = () => {
+      if (!active || document.visibilityState === 'hidden') return;
+      void syncAll();
+    };
+
+    window.addEventListener('online', handleVisibilityOrOnline);
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+
     return () => {
       active = false;
+      window.removeEventListener('online', handleVisibilityOrOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
       disconnectAdmin();
       pollSource.close();
       for (const timerId of timers.values()) {
@@ -224,6 +240,18 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
       timers.clear();
     };
   }, [token, syncAll, flashApprovedCard]);
+
+  // Safety fallback poll strictly while the admin SSE stream is disconnected.
+  useEffect(() => {
+    if (isStreamLive) return;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        void syncAll();
+      }
+    }, FALLBACK_POLL_MS);
+
+    return () => window.clearInterval(interval);
+  }, [isStreamLive, syncAll]);
 
   const handleAuthError = useCallback((err: unknown): never => {
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
@@ -266,6 +294,37 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
       }
     },
     [token, flashApprovedCard]
+  );
+
+  const deleteSubmission = useCallback(
+    async (submissionId: string) => {
+      setBusySubmissionIds((prev) => [...prev, submissionId]);
+      setError(null);
+      try {
+        await deleteAdminSubmission(token, submissionId);
+        setSubmissions((prev) =>
+          prev.filter((item) => item._id !== submissionId)
+        );
+      } catch (err) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(
+          isNetworkError(err)
+            ? ACTION_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : ACTION_NETWORK_ERROR
+        );
+      } finally {
+        setBusySubmissionIds((prev) => prev.filter((id) => id !== submissionId));
+      }
+    },
+    [token]
   );
 
   const createPoll = useCallback(
@@ -385,6 +444,7 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     busyPollId,
     highlightedApprovedIds,
     moderateSubmission,
+    deleteSubmission,
     createPoll,
     activatePoll,
     closePoll,

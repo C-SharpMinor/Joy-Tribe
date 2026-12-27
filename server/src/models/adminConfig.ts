@@ -3,6 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IAdminConfig extends Document {
   key: string;
   passwordHash: string;
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +19,11 @@ const adminConfigSchema = new Schema<IAdminConfig>(
     passwordHash: {
       type: String,
       required: true,
+    },
+    tokenVersion: {
+      type: Number,
+      required: true,
+      default: 1,
     },
   },
   {

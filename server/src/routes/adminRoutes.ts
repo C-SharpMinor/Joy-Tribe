@@ -3,6 +3,7 @@ import { loginAdmin, changeAdminPassword } from "../controllers/adminAuthControl
 import {
 	getAdminSubmissions,
 	updateSubmissionStatus,
+	deleteSubmission,
 	getTopicsSummary,
 } from "../controllers/submissionController.js";
 import {
@@ -30,6 +31,7 @@ router.get('/stream', streamAdminEvents);
 
 router.get("/submissions", getAdminSubmissions);
 router.patch("/submissions/:id", updateSubmissionStatus);
+router.delete("/submissions/:id", deleteSubmission);
 
 router.post('/polls', createPoll);
 router.get('/polls', getAdminPolls);

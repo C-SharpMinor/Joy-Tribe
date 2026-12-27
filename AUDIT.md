@@ -11,60 +11,48 @@ The core architecture is clean, readable, and already follows strong baseline pr
 
 However, **before a high-traffic live broadcast or MAB Studios pitch**, there are critical gaps around **token revocation**, **SSE connection limits**, **unbounded database queries**, **missing fetch timeouts**, and **CGNAT mobile rate-limiting** that you should be prepared for.
 
-| Priority | Category | Issue | Where |
-| :--- | :--- | :--- | :--- |
-| **P0 — Fix Before Live Scale** | Resilience | Unbounded `Submission.find()` / `Poll.find()` loads entire history forever | `server/src/controllers/submissionController.ts`, `pollController.ts` |
-| **P0 — Fix Before Live Scale** | Security | Unbounded public SSE connections (`GET /api/stream`) — DoS risk | `server/src/utils/sseManager.ts`, `streamRoutes.ts` |
-| **P0 — Fix Before Live Scale** | Slow Network | Zero `AbortController` fetch timeouts (requests can hang forever) | `client/src/lib/api.ts` |
-| **P0 — Fix Before Live Scale** | Security | Old admin JWTs stay valid for up to 12h after password change | `server/src/controllers/adminAuthController.ts`, `requireAdmin.ts` |
-| **P1 — Fix Soon** | Error Handling | No React `ErrorBoundary` (runtime crash = blank black screen) | `client/src/App.tsx`, `client/src/main.tsx` |
-| **P1 — Fix Soon** | Mobile Reality | Strict IP rate limits (`5/min`, `10/min`) can block shared CGNAT mobile networks | `server/src/middleware/rateLimiter.ts`, `server.ts` |
-| **P1 — Fix Soon** | Reliability | `/api/health` returns `200` even when MongoDB is disconnected | `server/src/server.ts`, `server/src/config/db.ts` |
-| **P1 — Fix Soon** | Slow Network | Admin SSE hammers server every fixed `2.5s` on outage (no backoff) | `client/src/lib/adminSse.ts` |
-| **P1 — Fix Soon** | Error Handling | Admin pages still show raw `"Failed to fetch"` + `Promise.all` fails all-or-nothing | `client/src/hooks/useAdminLiveDesk.ts`, `AdminLoginPage.tsx` |
-| **P2 — Hardening** | Security | Admin JWT in `localStorage` + missing CSP header | `client/src/lib/authStorage.ts`, `client/vercel.json` |
-| **P2 — Hardening** | Reliability | Datacenter IPs may get YouTube consent/bot walls on `/live` scrape | `server/src/controllers/liveStatusController.ts` |
-| **P2 — Hardening** | Slow Network | Retry after dropped response can create duplicate submissions | `server/src/controllers/submissionController.ts` |
+| Priority | Category | Issue | Status | Where |
+| :--- | :--- | :--- | :--- | :--- |
+| **P0 — Fix Before Live Scale** | Resilience | Unbounded `Submission.find()` / `Poll.find()` loads entire history forever | Open | `server/src/controllers/submissionController.ts`, `pollController.ts` |
+| **P0 — Fix Before Live Scale** | Security | Unbounded public SSE connections (`GET /api/stream`) — DoS risk | **Resolved (`S2`)** | `server/src/utils/sseManager.ts` |
+| **P0 — Fix Before Live Scale** | Slow Network | Zero `AbortController` fetch timeouts (requests can hang forever) | Open | `client/src/lib/api.ts` |
+| **P0 — Fix Before Live Scale** | Security | Old admin JWTs stay valid for up to 12h after password change | **Resolved (`S1`)** | `server/src/controllers/adminAuthController.ts`, `requireAdmin.ts`, `adminTokenVersion.ts` |
+| **P1 — Fix Soon** | Error Handling | No React `ErrorBoundary` (runtime crash = blank black screen) | Open | `client/src/App.tsx`, `client/src/main.tsx` |
+| **P1 — Fix Soon** | Mobile Reality | Strict IP rate limits (`10/min`) can block shared CGNAT mobile networks | **Resolved (`S4`)** | `server/src/middleware/rateLimiter.ts`, `server.ts` |
+| **P1 — Fix Soon** | Reliability | `/api/health` returns `200` even when MongoDB is disconnected | **Resolved (`F2`)** | `server/src/server.ts` |
+| **P1 — Fix Soon** | Slow Network | Admin SSE hammers server every fixed `2.5s` on outage (no backoff) | **Resolved (`L3`)** | `client/src/lib/adminSse.ts` |
+| **P1 — Fix Soon** | Error Handling | Admin pages show raw `"Failed to fetch"` (`Promise.all` partial-fail still open) | **Partially Resolved** | `client/src/hooks/useAdminLiveDesk.ts`, `AdminLoginPage.tsx` |
+| **P2 — Hardening** | Security | Missing CSP & HTTP security headers (`localStorage` JWT → V2 `HttpOnly` cookie) | **Headers Added (`S5`)** | `client/vercel.json`, `client/src/lib/authStorage.ts` |
+| **P2 — Hardening** | Reliability | Datacenter IPs may get YouTube consent/bot walls on `/live` scrape | Open (`FORCE_YOUTUBE_LIVE` failsafe added) | `server/src/controllers/liveStatusController.ts` |
+| **P2 — Hardening** | Slow Network | Retry after dropped response can create duplicate submissions | Open | `server/src/controllers/submissionController.ts` |
 
 ---
 
-## 1. Security Issues
+## 1. Security Issues *(All V1 Items `S1–S6` Implemented)*
 
-### S1. Old Admin JWTs Remain Valid After Changing Password (High)
-* **Files:** [`adminAuthController.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/controllers/adminAuthController.ts#L54-L106), [`requireAdmin.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/middleware/requireAdmin.ts#L34-L40), [`adminConfig.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/models/adminConfig.ts)
-* **Risk:** Rotating the password updates `AdminConfig.passwordHash`, but any JWT already issued stays valid for `JWT_EXPIRES_IN` (12 hours). If a laptop is left logged in or a token leaks, changing the password does **not** revoke the attacker's session.
-* **Fix:** Add a `tokenVersion: Number` (default `1`) field to `AdminConfig`, increment it (`$inc: { tokenVersion: 1 }`) on password change, embed `tokenVersion` in the JWT payload, and verify it in `requireAdmin` (cached in memory for 30s and invalidated on password change).
+### S1. Old Admin JWTs Remain Valid After Changing Password — **RESOLVED**
+* **Files:** [`adminAuthController.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/controllers/adminAuthController.ts), [`requireAdmin.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/middleware/requireAdmin.ts), [`adminConfig.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/models/adminConfig.ts), [`adminTokenVersion.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/utils/adminTokenVersion.ts)
+* **Implemented Fix:** Added `tokenVersion` (default `1`) to `AdminConfig`, embedded `tokenVersion` inside signed admin JWTs, validated it on every `/api/admin/*` request via a 30s in-memory cache, and incremented + evicted all active admin SSE streams immediately on `POST /api/admin/change-password`.
 
-### S2. Unbounded Public SSE Connections — Memory & Socket Exhaustion (High)
-* **Files:** [`sseManager.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/utils/sseManager.ts#L15-L69), [`streamRoutes.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/routes/streamRoutes.ts)
-* **Risk:** `GET /api/stream` has no rate limiter, no per-IP connection cap, and no global connection cap. A single bad actor opening thousands of `EventSource` connections can exhaust Node's memory or OS file descriptors and knock all legitimate viewers offline mid-show.
-* **Fix:**
-  1. Cap max concurrent SSE connections per IP (e.g., `5–10` per IP, accounting for shared Wi-Fi) and a global cap (e.g., `2,500`) returning `503 Service Unavailable` gracefully when exceeded.
-  2. Set `req.socket.setTimeout(0)` and `server.keepAliveTimeout` intentionally so reverse proxies don't leave ghost sockets open.
+### S2. Unbounded Public SSE Connections — **RESOLVED**
+* **Files:** [`sseManager.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/utils/sseManager.ts)
+* **Implemented Fix:** Enforced per-IP (`MAX_PUBLIC_SSE_PER_IP = 10`) and global (`MAX_PUBLIC_SSE_CLIENTS = 2500`, `MAX_ADMIN_SSE_CLIENTS = 50`) connection caps returning HTTP `503` cleanly when full, removed the premature Node `req.on('close')` listener, and configured socket `setTimeout(0)`, `setNoDelay(true)`, and `setKeepAlive(true)`.
 
-### S3. `CORS_ORIGIN` Fail-Open If `NODE_ENV` Is Unset & Missing Global Read Rate Limit (Medium)
-* **Files:** [`server.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/server.ts#L42-L55), [`pollRoutes.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/routes/pollRoutes.ts)
-* **Risk:** If a hosting platform deploys without `NODE_ENV=production` explicitly set and `CORS_ORIGIN` is blank, CORS allows **every** origin. Additionally, `GET /api/polls/active`, `GET /api/live-status`, and `GET /api/admin/*` (aside from login/password) have no rate limiter.
-* **Fix:** Explicitly allow open CORS only when `process.env.NODE_ENV === 'development'`, and add a generous global rate limiter (e.g., `120 req/min` per IP) on `/api`.
+### S3. `CORS_ORIGIN` Fail-Open & Missing Global Read Rate Limit — **RESOLVED**
+* **Files:** [`server.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/server.ts), [`rateLimiter.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/middleware/rateLimiter.ts)
+* **Implemented Fix:** CORS now fails closed when `CORS_ORIGIN` is unset outside explicit `NODE_ENV=development` or local LAN dev origins, and `globalApiLimiter` (`180 req/min` per IP) protects `/api` while skipping `/api/health` and SSE streams.
 
-### S4. `trust proxy` Hop Mismatch & Nigerian Mobile CGNAT Collisions (Medium-High)
-* **Files:** [`server.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/server.ts#L19), [`rateLimiter.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/middleware/rateLimiter.ts)
-* **Risk:**
-  1. If you ever place Cloudflare in front of Render/Railway (2 proxies instead of 1), `app.set('trust proxy', 1)` reads Cloudflare's proxy IP rather than the viewer's IP—causing all viewers to share one 5-req/min rate limit!
-  2. Mobile carriers (MTN, Airtel, Glo, 9mobile) frequently place hundreds of real phones behind one shared CGNAT IPv4 address. During a live poll spike, `10 votes/min per IP` can unfairly block real fans watching from the same neighborhood or office Wi-Fi!
-* **Fix:** Raise `voteLimiter` to ~`30–40 req/min` per IP (since `localStorage` already blocks casual repeat taps per browser), or pair IP limiting with a lightweight anonymous signed cookie/device token. Verify exact proxy hop count for your production host.
+### S4. `trust proxy` Hop Mismatch & Nigerian Mobile CGNAT Collisions — **RESOLVED**
+* **Files:** [`server.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/server.ts), [`rateLimiter.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/middleware/rateLimiter.ts)
+* **Implemented Fix:** Made `trust proxy` configurable via `TRUST_PROXY_HOPS` (default `1`) and raised `voteLimiter` to `35 req/min` per IP so shared carrier CGNAT mobile viewers aren't unfairly blocked during live poll spikes.
 
-### S5. Admin JWT Stored in `localStorage` & Missing Content Security Policy (Medium)
-* **Files:** [`authStorage.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/client/src/lib/authStorage.ts), [`vercel.json`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/client/vercel.json)
-* **Risk:** Storing the admin JWT in `localStorage` makes it readable by JavaScript if any XSS vulnerability is ever introduced. `vercel.json` currently sets no security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`).
-* **Fix:** Add strict response headers in `client/vercel.json`, and in V2 consider moving the admin JWT to an `HttpOnly; Secure; SameSite=Strict` cookie (which also removes the need for `fetch`-based SSE header streaming in `adminSse.ts`).
+### S5. Missing Content Security Policy & Security Headers — **RESOLVED FOR V1** *(HttpOnly Cookie Deferred to V2)*
+* **Files:** [`vercel.json`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/client/vercel.json), [`authStorage.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/client/src/lib/authStorage.ts)
+* **Implemented Fix:** Added `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy` response headers in `client/vercel.json`. Moving the admin JWT to an `HttpOnly` cookie remains a V2 enhancement once frontend/backend share a root domain.
 
-### S6. Missing Pre-Validation on Submission ID & Startup Secrets (Low-Medium)
-* **Files:** [`submissionController.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/controllers/submissionController.ts#L133-L155), [`server.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/server.ts#L81-L88)
-* **Risk:**
-  1. `updateSubmissionStatus` doesn't call `mongoose.isValidObjectId(id)` before querying (relying on `CastError` normalization in `errorHandler`, which leaks the raw rejected value in `"Invalid _id: ..."`).
-  2. Missing `JWT_SECRET` or `ADMIN_PASSWORD_HASH` isn't checked at boot—only discovered at login time with a `500`.
-* **Fix:** Validate `mongoose.isValidObjectId(id)` explicitly in `updateSubmissionStatus`, and validate `JWT_SECRET` at server startup alongside `MONGO_URI`.
+### S6. Missing Pre-Validation on Submission ID & Startup Secrets — **RESOLVED**
+* **Files:** [`submissionController.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/controllers/submissionController.ts), [`server.ts`](file:///home/antigravity/C-SharpMinor/Joy-Tribe/server/src/server.ts)
+* **Implemented Fix:** Added explicit `mongoose.isValidObjectId(id)` checks in `updateSubmissionStatus` and `deleteSubmission`, and added `validateStartupConfig()` at boot to require `JWT_SECRET` immediately on server start.
 
 ---
 

@@ -135,10 +135,10 @@ Z-30 (Chrome):      Minimal top header (TMS logo top-left, Live SSE dot + ? Tour
 
 ### 5.3 Live Show Page (`/live-show`)
 * **Background:** Full-viewport fixed `live-show-bg.webp` (Morayo in royal coral Benin beads) placed outside `RubberBandContainer` so edge pulls never expose black gaps.
-* **Composition:**
-  * **Mobile (`< sm`):** Fixed vivid portrait (`brightness-[0.82]` + soft gradient veil) with scrollable frosted glass `LiveShowTab` cleanly framed above the bottom dock.
-  * **Desktop (`lg+`):** Editorial split canvas—left column showcases Morayo (`brightness-[1]`) with top-aligned editorial caption; right column houses the frosted glass `LiveShowTab` form card (`max-w-xl`).
-* **Color Accent:** Benin Coral (`#E04E36`) active type pills (`Guest Question`, `Shoutout / Birthday`, `Hot Take`), clean `Stay Anonymous` switch, text-only submit CTA with in-button green confirmation pulse.
+* **Live vs. Off-Air Gating (`useYouTubeLiveStatus`):**
+  * **Off-Air (`isLive === false`):** Hides both the left editorial side copy and the submission form, centering a studio glass card over Morayo's backdrop with display headline *"We're not live right now."* and sub-copy *"When The Morayo Show is live, you can send the guest a question, give a hot take, or send a shoutout and we'd see it."*
+  * **On-Air (`isLive === true`):** Shows the editorial left caption (desktop `lg+`) and the frosted glass `LiveShowTab` form card (`max-w-xl`), with Benin Coral (`#E04E36`) active type pills, `Stay Anonymous` switch, and text-only submit CTA with green outward pulse.
+* **Live Polls Eyebrow (`ViewerPage`):** Displays `"ON AIR RIGHT NOW"` only when live on YouTube; omits `"WE'RE NOT LIVE RIGHT NOW"` when off-air.
 
 ---
 
@@ -210,10 +210,10 @@ Every authenticated admin route shares one persistent top studio navigation bar 
 ### 7.2 Central Dashboard (`/admin/live`)
 * **Top Section — Interactive Studio Charts (2-column responsive grid, pure color fills with zero colored glows and symmetrical `{N} total` badges):**
   1. **Polls Donut Chart (`PollsDonutChart`):** Custom accessible SVG donut comparing **Live** (`#22C55E`) vs. **Not Live** (`#655A52`) poll counts with total polls centered inside the ring. Clicking the chart or a status card opens `/admin/polls` (pre-selecting `Live` or `Not Live`).
-  2. **Topics & Stories Bar Chart (`TopicsBarChart`):** Custom accessible SVG vertical bar chart comparing **Brown's Couch** (`#E3A93B`) vs. **Show Topic Requests** (`#C92466`) submission counts (rejected excluded). Clicking either bar navigates straight to `/admin/topics?type=browns_couch` or `/admin/topics?type=topic_idea`.
+  2. **Topics & Stories Bar Chart (`TopicsBarChart`):** Custom accessible SVG vertical bar chart comparing strictly **approved** **Brown's Couch** (`#E3A93B`) vs. **Show Topic Requests** (`#C92466`) submission counts (pending submissions count only in the Incoming Queue alert/badge until approved). Clicking either bar navigates straight to `/admin/topics?type=browns_couch` or `/admin/topics?type=topic_idea`.
 * **Bottom Section — Live Show Messages (Replaces J's Reader Panel):**
   * Clean horizontal category sub-navs: **Guest Question**, **Shoutout / Birthday**, and **Hot Take**, each with live item count badges.
-  * Defaults to **Ready to Read** (`approved` messages promoted from Incoming Queue, with newly-approved highlight pulse and 1-click **✓ Mark as Read** button), plus a clean toggle to review **Read History** (`read`).
+  * Defaults to **Ready to Read** (`approved` messages promoted from Incoming Queue, with newly-approved highlight pulse and 1-click **✓ Mark as Read** button), plus a clean toggle to review **Read History** (`read`) where each card includes a **Delete** button (`DELETE /api/admin/submissions/:id`) so read messages don't accumulate.
 
 ### 7.3 Dedicated Polls Manager (`/admin/polls`)
 * **Header & Link-Style Creation Trigger:** Features two clear sub-navs (**Live** and **Not Live** with counts) alongside an inline link-styled `"Create new poll"` span (`role="button"`, warm gold underline on hover, intentionally light—not a heavy button).
@@ -226,12 +226,13 @@ Every authenticated admin route shares one persistent top studio navigation bar 
   * Provides clean text-only **"Go to Not Live"** and **"Close"** buttons.
 
 ### 7.4 Filtered Topics & Stories View (`/admin/topics`)
-* Driven by clicking either bar on the Dashboard Bar Chart (`?type=browns_couch` or `?type=topic_idea`) or via the `Topics` tab in the mobile bottom dock, strictly scoped to that chosen submission type (with a top switcher and clean arrowless `Back to Dashboard` link).
-* Displays category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`) with per-category counts and spacious quote cards showing sender, location, timestamp, and status.
+* Driven by clicking either bar on the Dashboard Bar Chart (`?type=browns_couch` or `?type=topic_idea`) or via the `Topics` tab in the mobile bottom dock, strictly scoped to **approved** submissions for that chosen type (with a top switcher and clean arrowless `Back to Dashboard` link).
+* Displays category sub-navs (`All`, `Marriage`, `Culture`, `Parenting`, `Career`, `Other`) with per-category counts and clean quote cards showing category badge, timestamp, sender/location, and a **Remove** button (no `pending`/`approved`/`read` status pills and no `Mark Read` button).
 
 ### 7.5 Incoming Queue (`/admin/queue`) & Authenticated Security (`/admin/password`)
-* **Incoming Queue (`/admin/queue`):** Full-width moderation workspace for `pending` viewer submissions with quick filter pills (`All`, `Live Show`, `Stories & Topics`) and 1-click **Approve**, **Mark Read**, and **Reject** actions.
-* **Change Password (`/admin/password`) & Sign-In (`/admin/login`):** `/admin/login` only authenticates admins; `/admin/password` sits behind `RequireAdminAuth` and JWT-protected `POST /api/admin/change-password`. On successful password update, the admin token is cleared and the user is redirected to `/admin/login` with a confirmation banner.
+* **Incoming Queue (`/admin/queue`):** Full-width real-time moderation workspace for `pending` viewer submissions with quick filter pills (`All`, `Live Show`, `Stories & Topics`). Live Show entries provide **Approve**, **Mark Read**, and **Reject**; Brown's Couch & Show Topic Requests provide strictly **Approve** and **Reject**.
+* **Change Password (`/admin/password`) & Sign-In (`/admin/login`):** `/admin/login` only authenticates admins; `/admin/password` sits behind `RequireAdminAuth` and JWT-protected `POST /api/admin/change-password` (which rotates `tokenVersion` to immediately revoke prior JWTs and closes open admin SSE sessions).
+* **Pointer Cursors Everywhere:** Global `@layer base` rules in `client/src/index.css` enforce `cursor: pointer` on every interactive control (`button`, `a[href]`, `[role="button"]`, `[role="switch"]`, `select`, `summary`) and `cursor: not-allowed` when disabled across both Viewer and Admin views.
 
 ---
 

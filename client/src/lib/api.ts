@@ -190,6 +190,17 @@ import type {
       token
     );
   }
+
+  export function deleteAdminSubmission(
+    token: string,
+    submissionId: string
+  ): Promise<Submission> {
+    return request<Submission>(
+      `/api/admin/submissions/${submissionId}`,
+      { method: 'DELETE' },
+      token
+    );
+  }
   
   export function fetchAdminPolls(token: string): Promise<Poll[]> {
     return request<Poll[]>('/api/admin/polls', undefined, token);
