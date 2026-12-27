@@ -153,7 +153,7 @@ export function HeroSection({
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-[#C7BCB0]">
-                    Vote live &amp; see results
+                    Vote live & see results
                   </p>
                 </div>
               </button>
@@ -211,7 +211,7 @@ export function HeroSection({
           {/* Z-20: Foreground Cutout of Morayo & Mustard-Gold Velvet Armchair */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-8 -left-14 z-20 w-[238px] select-none transition-transform duration-300 ease-out sm:-left-10 sm:w-[312px] md:-bottom-12 md:-left-2 md:w-[355px] lg:left-3 lg:w-[445px] xl:left-6 xl:w-[495px]"
+            className="pointer-events-none absolute -bottom-8 -left-15 z-20 w-[238px] select-none transition-transform duration-300 ease-out sm:-left-10 sm:w-[312px] md:-bottom-12 md:-left-2 md:w-[355px] lg:left-3 lg:w-[445px] xl:left-6 xl:w-[495px]"
             style={{
               transform:
                 'translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0)',
