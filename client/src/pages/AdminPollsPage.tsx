@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { CreatePollModal } from '../components/CreatePollModal';
 import { useAdminDesk } from '../context/adminDeskContext';
 
@@ -52,25 +52,12 @@ export function AdminPollsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb */}
-      <div>
-        <Link
-          to="/admin/live"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:text-[#E3A93B]"
-        >
-          <span aria-hidden="true">←</span> Back to Dashboard
-        </Link>
-      </div>
-
       {/* Page Header + Link-Styled "Create new poll" Span */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-400">
-            Studio Poll Control
-          </p>
           <h1
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+            className="text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
           >
             Polls Manager
           </h1>
@@ -168,7 +155,7 @@ export function AdminPollsPage() {
                 onClick={() => selectTab('closed')}
                 className="rounded-xl border border-[#E3A93B]/45 bg-[#E3A93B]/14 px-4 py-2 text-xs font-bold text-[#E3A93B] transition hover:bg-[#E3A93B]/22"
               >
-                View Not Live ({notLivePolls.length}) →
+                View Not Live ({notLivePolls.length})
               </button>
             )}
             <span

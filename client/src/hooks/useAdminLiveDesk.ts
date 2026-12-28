@@ -6,8 +6,10 @@ import {
   closeAdminPoll,
   createAdminPoll,
   deleteAdminPoll,
+  deleteAdminSubmission,
   fetchAdminPolls,
   fetchAdminSubmissions,
+  isNetworkError,
   updateAdminSubmissionStatus,
 } from '../lib/api';
 import { connectAdminStream } from '../lib/adminSse';
@@ -19,6 +21,11 @@ import type {
 } from '../types/joyTribe';
 
 const FLASH_DURATION_MS = 4000;
+const FALLBACK_POLL_MS = 12_000;
+const LOAD_NETWORK_ERROR =
+  "We couldn't connect to the studio right now. Check your internet connection";
+const ACTION_NETWORK_ERROR =
+  "That didn't go through. Check your internet connection and retry";
 
 function upsertSubmission(list: Submission[], item: Submission): Submission[] {
   const exists = list.some((existing) => existing._id === item._id);
@@ -89,7 +96,11 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
         return;
       }
       setError(
-        err instanceof Error ? err.message : 'Failed to load producer desk data.'
+        isNetworkError(err)
+          ? LOAD_NETWORK_ERROR
+          : err instanceof Error
+            ? err.message
+            : LOAD_NETWORK_ERROR
       );
     } finally {
       setLoading(false);
@@ -117,9 +128,11 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           return;
         }
         setError(
-          err instanceof Error
-            ? err.message
-            : 'Failed to load producer desk data.'
+          isNetworkError(err)
+            ? LOAD_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : LOAD_NETWORK_ERROR
         );
       })
       .finally(() => {
@@ -152,6 +165,10 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
         if (updated.status === 'approved') {
           flashApprovedCard(updated._id);
         }
+      },
+      onSubmissionDeleted: (deletedId) => {
+        if (!active) return;
+        setSubmissions((prev) => prev.filter((item) => item._id !== deletedId));
       },
     });
 
@@ -203,8 +220,18 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     pollSource.addEventListener('poll:closed', onPollClosed as EventListener);
     pollSource.addEventListener('poll:deleted', onPollDeleted as EventListener);
 
+    const handleVisibilityOrOnline = () => {
+      if (!active || document.visibilityState === 'hidden') return;
+      void syncAll();
+    };
+
+    window.addEventListener('online', handleVisibilityOrOnline);
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+
     return () => {
       active = false;
+      window.removeEventListener('online', handleVisibilityOrOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
       disconnectAdmin();
       pollSource.close();
       for (const timerId of timers.values()) {
@@ -213,6 +240,18 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
       timers.clear();
     };
   }, [token, syncAll, flashApprovedCard]);
+
+  // Safety fallback poll strictly while the admin SSE stream is disconnected.
+  useEffect(() => {
+    if (isStreamLive) return;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        void syncAll();
+      }
+    }, FALLBACK_POLL_MS);
+
+    return () => window.clearInterval(interval);
+  }, [isStreamLive, syncAll]);
 
   const handleAuthError = useCallback((err: unknown): never => {
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
@@ -244,13 +283,48 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           return;
         }
         setError(
-          err instanceof Error ? err.message : 'Could not update submission.'
+          isNetworkError(err)
+            ? ACTION_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : ACTION_NETWORK_ERROR
         );
       } finally {
         setBusySubmissionIds((prev) => prev.filter((id) => id !== submissionId));
       }
     },
     [token, flashApprovedCard]
+  );
+
+  const deleteSubmission = useCallback(
+    async (submissionId: string) => {
+      setBusySubmissionIds((prev) => [...prev, submissionId]);
+      setError(null);
+      try {
+        await deleteAdminSubmission(token, submissionId);
+        setSubmissions((prev) =>
+          prev.filter((item) => item._id !== submissionId)
+        );
+      } catch (err) {
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        ) {
+          onUnauthorizedRef.current();
+          return;
+        }
+        setError(
+          isNetworkError(err)
+            ? ACTION_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : ACTION_NETWORK_ERROR
+        );
+      } finally {
+        setBusySubmissionIds((prev) => prev.filter((id) => id !== submissionId));
+      }
+    },
+    [token]
   );
 
   const createPoll = useCallback(
@@ -282,7 +356,11 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           return;
         }
         setError(
-          err instanceof Error ? err.message : 'Could not activate poll.'
+          isNetworkError(err)
+            ? ACTION_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : ACTION_NETWORK_ERROR
         );
       } finally {
         setBusyPollId(null);
@@ -306,7 +384,13 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           onUnauthorizedRef.current();
           return;
         }
-        setError(err instanceof Error ? err.message : 'Could not close poll.');
+        setError(
+          isNetworkError(err)
+            ? ACTION_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : ACTION_NETWORK_ERROR
+        );
       } finally {
         setBusyPollId(null);
       }
@@ -329,7 +413,13 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
           onUnauthorizedRef.current();
           return;
         }
-        setError(err instanceof Error ? err.message : 'Could not delete poll.');
+        setError(
+          isNetworkError(err)
+            ? ACTION_NETWORK_ERROR
+            : err instanceof Error
+              ? err.message
+              : ACTION_NETWORK_ERROR
+        );
       } finally {
         setBusyPollId(null);
       }
@@ -354,6 +444,7 @@ export function useAdminLiveDesk(token: string, onUnauthorized: () => void) {
     busyPollId,
     highlightedApprovedIds,
     moderateSubmission,
+    deleteSubmission,
     createPoll,
     activatePoll,
     closePoll,

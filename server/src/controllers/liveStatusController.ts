@@ -133,6 +133,17 @@ async function resolveLiveStatus(): Promise<LiveStatusData> {
 
 export const getLiveStatus = asyncHandler(
   async (_req: Request, res: Response) => {
+    if (process.env.FORCE_YOUTUBE_LIVE?.trim().toLowerCase() === 'true') {
+      res.status(200).json({
+        success: true,
+        data: {
+          isLive: true,
+          checkedAt: new Date().toISOString(),
+        },
+      });
+      return;
+    }
+
     const now = Date.now();
     if (cachedStatus && now < cachedStatus.expiresAt) {
       res.status(200).json({

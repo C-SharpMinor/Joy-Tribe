@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { IncomingQueuePanel } from '../components/IncomingQueuePanel';
 import { useAdminDesk } from '../context/adminDeskContext';
 import type { Submission } from '../types/joyTribe';
@@ -32,25 +31,12 @@ export function AdminQueuePage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb */}
-      <div>
-        <Link
-          to="/admin/live"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C7BCB0] transition hover:text-[#E3A93B]"
-        >
-          <span aria-hidden="true">←</span> Back to Dashboard
-        </Link>
-      </div>
-
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3A93B]">
-            Producer Moderation
-          </p>
           <h1
             style={{ fontFamily: 'var(--font-display)' }}
-            className="mt-1 text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
+            className="text-3xl font-bold tracking-[-0.02em] text-[#F7F1E8] sm:text-4xl"
           >
             Incoming Queue
           </h1>

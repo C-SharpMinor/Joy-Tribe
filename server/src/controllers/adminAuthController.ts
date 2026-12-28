@@ -4,6 +4,11 @@ import jwt from 'jsonwebtoken';
 import { AdminConfig } from '../models/adminConfig.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import {
+  getActiveTokenVersion,
+  setCachedTokenVersion,
+} from '../utils/adminTokenVersion.js';
+import { closeAdminClients } from '../utils/sseManager.js';
 
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 72; // bcrypt's maximum effective byte length
@@ -40,10 +45,13 @@ export const loginAdmin = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError('Invalid credentials', 401);
   }
 
+  const tokenVersion = await getActiveTokenVersion();
   const expiresIn = (process.env.JWT_EXPIRES_IN ||
     '12h') as jwt.SignOptions['expiresIn'];
 
-  const token = jwt.sign({ role: 'admin' }, jwtSecret, { expiresIn });
+  const token = jwt.sign({ role: 'admin', tokenVersion }, jwtSecret, {
+    expiresIn,
+  });
 
   res.status(200).json({
     success: true,
@@ -87,20 +95,28 @@ export const changeAdminPassword = asyncHandler(
     const activeHash = await getActiveAdminPasswordHash();
     const isMatch = await bcrypt.compare(currentPassword, activeHash);
     if (!isMatch) {
-      throw new AppError('Current password is incorrect', 401);
+      // Return 400 (not 401) so the client distinguishes mistyped input from an expired session JWT
+      throw new AppError('Current password is incorrect', 400);
     }
 
     const newHash = await bcrypt.hash(newPassword, 10);
+    const currentVersion = await getActiveTokenVersion();
+    const nextVersion = currentVersion + 1;
 
     await AdminConfig.findOneAndUpdate(
       { key: 'admin' },
-      { passwordHash: newHash },
+      { $set: { passwordHash: newHash, tokenVersion: nextVersion } },
       { upsert: true, returnDocument: 'after' }
     );
 
+    // Immediately invalidate all previously issued admin JWTs and open admin SSE sessions
+    setCachedTokenVersion(nextVersion);
+    closeAdminClients();
+
     res.status(200).json({
       success: true,
-      message: 'Password updated successfully. Please sign in with your new password.',
+      message:
+        'Password updated successfully. Please sign in with your new password.',
     });
   }
 );
